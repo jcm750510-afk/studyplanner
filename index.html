@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>스터디 플래너 인증샷 업로드</title>
+  <style>
+    :root {
+      --primary: #2563EB;
+      --primary-dark: #1D4ED8;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --success: #16A34A;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif; }
+    body {
+      margin: 0; padding: 16px;
+      background: var(--bg); color: var(--text);
+      display: flex; justify-content: center; align-items: flex-start;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%; max-width: 440px;
+      background: var(--card); border-radius: 20px;
+      padding: 24px 20px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+    .badge {
+      display: inline-block; background: #DBEAFE; color: var(--primary-dark);
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -0.5px; }
+    p.sub { font-size: 13.5px; color: var(--muted); margin: 0 0 20px; line-height: 1.45; }
+
+    .saved-card {
+      background: #EFF6FF; border: 1.5px solid #BFDBFE;
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 18px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .saved-info strong { display: block; font-size: 15px; color: #1E3A8A; margin-bottom: 3px; }
+    .saved-info span { font-size: 13px; color: #3B82F6; font-weight: 600; }
+    .btn-edit {
+      background: #FFFFFF; border: 1px solid #93C5FD; color: var(--primary-dark);
+      font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-save-info {
+      width: 100%; padding: 12px; margin-top: 4px;
+      background: #0F172A; color: #FFFFFF; border: none; border-radius: 12px;
+      font-size: 14.5px; font-weight: 700; cursor: pointer;
+      display: flex; justify-content: center; align-items: center; gap: 6px;
+    }
+    .btn-save-info:active { background: #1E293B; }
+
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+    select, input[type="text"] {
+      width: 100%; padding: 12px 14px; font-size: 15px;
+      border: 1.5px solid var(--border); border-radius: 12px;
+      background: #fff; color: var(--text); outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--primary); }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .upload-box {
+      border: 2px dashed #94A3B8; border-radius: 16px;
+      padding: 24px 16px; text-align: center; background: #F8FAFC;
+      cursor: pointer; transition: 0.2s; margin-top: 8px;
+    }
+    .upload-box:active { background: #EFF6FF; border-color: var(--primary); }
+    .upload-icon { font-size: 36px; margin-bottom: 8px; }
+    .upload-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .upload-desc { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+    #previewWrap { margin-top: 14px; display: none; text-align: center; }
+    #previewImg {
+      width: 100%; max-height: 280px; object-fit: contain;
+      border-radius: 12px; border: 1px solid var(--border);
+    }
+
+    .btn-submit {
+      width: 100%; padding: 15px; margin-top: 18px;
+      background: var(--primary); color: #fff; border: none; border-radius: 14px;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .btn-submit:disabled { background: #94A3B8; box-shadow: none; cursor: not-allowed; }
+
+    .status-msg {
+      margin-top: 14px; padding: 12px; border-radius: 12px;
+      font-size: 14px; font-weight: 600; text-align: center; display: none;
+    }
+    .status-loading { background: #FEF3C7; color: #92400E; }
+    .status-success { background: #DCFCE7; color: #166534; }
+    .status-error { background: #FEE2E2; color: #991B1B; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="badge">경기본부 러닝센터 스터디 플래너</span>
+    <h1>오늘의 플래너 인증하기</h1>
+    <p class="sub">최초 1회만 회원 정보를 입력하면 스마트폰에 자동 저장되어, 다음부터는 사진만 바로 올릴 수 있어요!</p>
+
+    <!-- 저장된 회원 정보 카드 (재방문 시 표시) -->
+    <div id="savedInfoCard" class="saved-card hidden">
+      <div class="saved-info">
+        <strong id="dispCenter">경기병점_Hi병점</strong>
+        <span id="dispMember">중1 · 김민준 (회원번호: 12345)</span>
+      </div>
+      <button type="button" class="btn-edit" onclick="enableEditMode()">정보수정</button>
+    </div>
+
+    <!-- 회원 정보 입력 폼 (최초 접속 또는 정보수정 시 표시) -->
+    <div id="memberFormArea">
+      <div class="row-2">
+        <div class="form-group">
+          <label for="branchSelect">1. 소속 지점</label>
+          <select id="branchSelect" onchange="updateCenterList()">
+            <option value="">지점 선택</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="centerSelect">2. 러닝센터명</label>
+          <select id="centerSelect">
+            <option value="">센터 선택</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="form-group">
+          <label for="gradeSelect">3. 학년</label>
+          <select id="gradeSelect">
+            <option value="">학년 선택</option>
+            <option value="초4">초4</option>
+            <option value="초5">초5</option>
+            <option value="초6">초6</option>
+            <option value="예비중">예비중</option>
+            <option value="중1">중1</option>
+            <option value="중2">중2</option>
+            <option value="중3">중3</option>
+            <option value="고등">고등</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="memberIdInput">4. 회원번호</label>
+          <input type="text" id="memberIdInput" inputmode="numeric" placeholder="예: 123456" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="memberNameInput">5. 회원 이름</label>
+        <input type="text" id="memberNameInput" placeholder="이름을 입력하세요" />
+      </div>
+
+      <button type="button" class="btn-save-info" onclick="saveMemberInfoOnly()">💾 내 정보 기억하기 (저장)</button>
+    </div>
+
+    <!-- 사진 촬영 / 선택 영역 -->
+    <div class="form-group">
+      <label>📸 스터디 플래너 사진 올리기</label>
+      <div class="upload-box" onclick="document.getElementById('photoInput').click()">
+        <div class="upload-icon">📷</div>
+        <div class="upload-title">터치하여 사진 촬영 또는 앨범 선택</div>
+        <div class="upload-desc">오늘 작성한 플래너 페이지가 잘 보이게 찍어주세요</div>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" class="hidden" onchange="handleImageSelect(event)" />
+
+      <div id="previewWrap">
+        <img id="previewImg" alt="미리보기" />
+      </div>
+    </div>
+
+    <button type="button" id="submitBtn" class="btn-submit" onclick="submitPlanner()">인증샷 제출하기</button>
+    <div id="statusBox" class="status-msg"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // [필수 설정] 구글 앱스 스크립트 웹 앱 배포 후 발급받은 URL을 아래에 붙여넣으세요!
+    // =========================================================================
+    const GAS_WEB_APP_URL = "여기에_앱스스크립트_웹앱_URL을_입력하세요";
+
+    // 엑셀(본부 센터 건재순.xlsx - LC 시트) 기준 전체 18개 지점 / 88개 센터 목록
+    const BRANCH_CENTERS = {
+      "안산서북": [
+            "안산서북_원곡",
+            "안산서북_Hi선부",
+            "안산서북_초지",
+            "안산서북_송호",
+            "안산서북_월피",
+            "안산서북_Hi와동",
+            "안산서북_고잔",
+            "안산서북_중앙"
+      ],
+      "안산상록": [
+            "안산상록_호동",
+            "안산상록_본오",
+            "안산상록_초당",
+            "안산상록_각골",
+            "안산상록_본일",
+            "안산상록_오름",
+            "안산상록_해솔자이",
+            "안산상록_새솔"
+      ],
+      "군포산본": [
+            "군포산본_흥진",
+            "군포산본_곡란",
+            "군포산본_부곡중앙",
+            "군포산본_Hi용천"
+      ],
+      "안양만안": [
+            "안양만안_신안",
+            "안양만안_박달",
+            "안양만안_연현"
+      ],
+      "비산과천": [
+            "비산과천_임곡",
+            "비산과천_관양",
+            "비산과천_수촌",
+            "비산과천_샘모루"
+      ],
+      "안양평촌": [
+            "안양평촌_한가람",
+            "안양평촌_꿈마을",
+            "안양평촌_호성",
+            "안양평촌_평촌",
+            "안양평촌_호계"
+      ],
+      "경기의왕": [
+            "경기의왕_삼동",
+            "경기의왕_내손",
+            "경기의왕_오전"
+      ],
+      "수원남부": [
+            "수원남부_권선",
+            "수원남부_명당",
+            "수원남부_매탄",
+            "수원남부_힐스"
+      ],
+      "수원동부": [
+            "수원동부_원천",
+            "수원동부_신풍",
+            "수원동부_청명",
+            "수원동부_신나무",
+            "수원동부_영통"
+      ],
+      "수원북부": [
+            "수원북부_한일",
+            "수원북부_다솔",
+            "수원북부_조원",
+            "수원북부_정자명인",
+            "수원북부_숙지"
+      ],
+      "수원서부": [
+            "수원서부_베스트",
+            "수원서부_칠보",
+            "수원서부_호매실",
+            "수원서부_오목천"
+      ],
+      "경기병점": [
+            "경기병점_Hi병점",
+            "경기병점_Hi진안",
+            "경기병점_Hi송산",
+            "경기병점_망포",
+            "경기병점_서천"
+      ],
+      "동탄": [
+            "동탄_정현",
+            "동탄_능동",
+            "동탄_푸른",
+            "동탄_다은솔빛",
+            "동탄_나루솔빛",
+            "동탄_청계",
+            "동탄_한율",
+            "동탄_서연"
+      ],
+      "경기오산": [
+            "경기오산_Hi대림",
+            "경기오산_삼환",
+            "경기오산_운암",
+            "경기오산_Hi세교",
+            "경기오산_세미"
+      ],
+      "화성봉담": [
+            "화성봉담_Hi동화",
+            "화성봉담_Hi와우",
+            "화성봉담_남양",
+            "화성봉담_봉담"
+      ],
+      "경기평택": [
+            "경기평택_소사벌",
+            "경기평택_지산",
+            "경기평택_이충",
+            "경기평택_장당",
+            "경기평택_중앙",
+            "경기평택_Hi비전",
+            "경기평택_고덕에듀"
+      ],
+      "향남안중": [
+            "향남안중_Hi향남",
+            "향남안중_청북",
+            "향남안중_현화"
+      ],
+      "경기안성": [
+            "경기안성_공도",
+            "경기안성_Hi공도만정",
+            "경기안성_비룡"
+      ]
+};
+
+    const STORAGE_KEY = "dk_planner_member_v1";
+    let compressedBase64 = "";
+
+    // 초기화: 지점 드롭다운 채우기 및 LocalStorage 확인
+    window.onload = function() {
+      const branchSelect = document.getElementById("branchSelect");
+      Object.keys(BRANCH_CENTERS).forEach(branch => {
+        const opt = document.createElement("option");
+        opt.value = branch;
+        opt.textContent = branch;
+        branchSelect.appendChild(opt);
+      });
+
+      loadSavedMember();
+    };
+
+    function updateCenterList(selectedCenter = "") {
+      const branch = document.getElementById("branchSelect").value;
+      const centerSelect = document.getElementById("centerSelect");
+      centerSelect.innerHTML = '<option value="">센터 선택</option>';
+
+      if (branch && BRANCH_CENTERS[branch]) {
+        BRANCH_CENTERS[branch].forEach(cName => {
+          const opt = document.createElement("option");
+          opt.value = cName;
+          // 화면에는 센터명만 깔끔하게 표시하되 실제 값은 '지점_센터명' 유지
+          opt.textContent = cName.split("_")[1] || cName;
+          if (cName === selectedCenter) opt.selected = true;
+          centerSelect.appendChild(opt);
+        });
+      }
+    }
+
+    function loadSavedMember() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const info = JSON.parse(raw);
+        if (info.branch && info.centerName && info.grade && info.memberId && info.memberName) {
+          document.getElementById("branchSelect").value = info.branch;
+          updateCenterList(info.centerName);
+          document.getElementById("gradeSelect").value = info.grade;
+          document.getElementById("memberIdInput").value = info.memberId;
+          document.getElementById("memberNameInput").value = info.memberName;
+
+          document.getElementById("dispCenter").textContent = info.centerName;
+          document.getElementById("dispMember").textContent = `${info.grade} · ${info.memberName} (회원번호: ${info.memberId})`;
+
+          document.getElementById("savedInfoCard").classList.remove("hidden");
+          document.getElementById("memberFormArea").classList.add("hidden");
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveMemberInfoOnly() {
+      const branch = document.getElementById("branchSelect").value.trim();
+      const centerName = document.getElementById("centerSelect").value.trim();
+      const grade = document.getElementById("gradeSelect").value.trim();
+      const memberId = document.getElementById("memberIdInput").value.trim();
+      const memberName = document.getElementById("memberNameInput").value.trim();
+
+      if (!branch || !centerName) return alert("소속 지점과 러닝센터를 먼저 선택해 주세요.");
+      if (!grade) return alert("학년을 선택해 주세요.");
+      if (!memberId) return alert("회원번호를 입력해 주세요.");
+      if (!memberName) return alert("회원 이름을 입력해 주세요.");
+
+      const memberInfo = { branch, centerName, grade, memberId, memberName };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(memberInfo));
+
+      loadSavedMember();
+      showStatus("success", "💾 내 정보가 스마트폰에 안전하게 기억되었습니다!");
+    }
+
+    function enableEditMode() {
+      document.getElementById("savedInfoCard").classList.add("hidden");
+      document.getElementById("memberFormArea").classList.remove("hidden");
+      document.getElementById("statusBox").style.display = "none";
+    }
+
+    // 스마트폰 고화질 사진 자동 리사이징 (가로 최대 1000px, JPEG 0.75 압축)
+    function handleImageSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const MAX_WIDTH = 1000;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height = Math.round((height * MAX_WIDTH) / width);
+            width = MAX_WIDTH;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          compressedBase64 = canvas.toDataURL("image/jpeg", 0.75);
+          document.getElementById("previewImg").src = compressedBase64;
+          document.getElementById("previewWrap").style.display = "block";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function showStatus(type, msg) {
+      const box = document.getElementById("statusBox");
+      box.className = "status-msg status-" + type;
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    async function submitPlanner() {
+      const branch = document.getElementById("branchSelect").value.trim();
+      const centerName = document.getElementById("centerSelect").value.trim();
+      const grade = document.getElementById("gradeSelect").value.trim();
+      const memberId = document.getElementById("memberIdInput").value.trim();
+      const memberName = document.getElementById("memberNameInput").value.trim();
+
+      if (!branch || !centerName) return alert("소속 지점과 러닝센터를 선택해 주세요.");
+      if (!grade) return alert("학년을 선택해 주세요.");
+      if (!memberId) return alert("회원번호를 입력해 주세요.");
+      if (!memberName) return alert("회원 이름을 입력해 주세요.");
+      if (!compressedBase64) return alert("스터디 플래너 사진을 먼저 선택하거나 촬영해 주세요.");
+      if (GAS_WEB_APP_URL.includes("여기에_")) return alert("관리자 설정 오류: Apps Script 웹 앱 URL이 등록되지 않았습니다.");
+
+      // 스마트폰 LocalStorage에 회원 정보 영구 저장
+      const memberInfo = { branch, centerName, grade, memberId, memberName };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(memberInfo));
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      showStatus("loading", "⏳ 사진을 압축하여 구글 드라이브로 전송 중입니다...");
+
+      try {
+        const response = await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            ...memberInfo,
+            imageBase64: compressedBase64
+          })
+        });
+
+        const result = await response.json();
+        if (result.status === "success") {
+          showStatus("success", "✅ " + result.message + " 오늘도 수고했어요!");
+          compressedBase64 = "";
+          document.getElementById("photoInput").value = "";
+          document.getElementById("previewWrap").style.display = "none";
+          loadSavedMember();
+        } else {
+          showStatus("error", "❌ 업로드 실패: " + result.message);
+        }
+      } catch (err) {
+        showStatus("error", "❌ 네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
