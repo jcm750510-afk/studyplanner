@@ -210,6 +210,47 @@
     .feedback-banner:active {
       transform: scale(0.99);
     }
+    @keyframes bannerBlink {
+      0%, 100% {
+        background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+        border-color: #F59E0B;
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7), 0 4px 14px rgba(245, 158, 11, 0.25);
+        transform: scale(1);
+      }
+      50% {
+        background: linear-gradient(135deg, #FEF08A 0%, #FDE047 100%);
+        border-color: #EF4444;
+        box-shadow: 0 0 0 8px rgba(239, 68, 68, 0), 0 6px 20px rgba(239, 68, 68, 0.45);
+        transform: scale(1.018);
+      }
+    }
+    @keyframes iconWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-14deg) scale(1.15); }
+      75% { transform: rotate(14deg) scale(1.15); }
+    }
+    @keyframes btnBlink {
+      0%, 100% {
+        background: #EF4444;
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75);
+      }
+      50% {
+        background: #F59E0B;
+        box-shadow: 0 0 0 7px rgba(245, 158, 11, 0);
+      }
+    }
+    .feedback-banner.blink-alert {
+      animation: bannerBlink 1.15s ease-in-out infinite;
+    }
+    .feedback-banner.blink-alert .fb-icon {
+      animation: iconWiggle 0.9s ease-in-out infinite;
+    }
+    .feedback-banner.blink-alert .fb-btn {
+      background: #EF4444;
+    }
+    .btn-refresh.btn-blink-alert {
+      animation: btnBlink 1.1s ease-in-out infinite;
+    }
     .fb-left {
       display: flex;
       align-items: center;
@@ -272,16 +313,44 @@
       color: #4338CA;
       font-weight: 700;
     }
+    .profile-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn-refresh {
+      background: #4F46E5;
+      border: none;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-refresh:active { background: #3730A3; }
     .btn-edit {
       background: #FFFFFF;
       border: 1.5px solid #A5B4FC;
       color: #3730A3;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 800;
-      padding: 7px 11px;
+      padding: 7px 10px;
       border-radius: 10px;
       cursor: pointer;
       white-space: nowrap;
+    }
+    .new-pill {
+      display: inline-block;
+      background: #EF4444;
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 999px;
+      margin-left: 4px;
+      vertical-align: middle;
     }
 
     .form-box {
@@ -604,7 +673,7 @@
       <div class="fb-left">
         <div class="fb-icon">💌</div>
         <div class="fb-text-wrap">
-          <div class="fb-label">선생님 칭찬 & 피드백 도착!</div>
+          <div class="fb-label">선생님 칭찬 & 피드백 도착! <span id="newFeedbackPill" class="new-pill hidden">NEW</span></div>
           <div class="fb-preview" id="bannerPreviewText">터치해서 메시지를 확인하세요</div>
         </div>
       </div>
@@ -617,7 +686,10 @@
         <strong id="dispCenter">경기병점_Hi병점</strong>
         <span id="dispMember">중1 · 김민준 (12345)</span>
       </div>
-      <button type="button" class="btn-edit" onclick="enableEditMode()">정보수정</button>
+      <div class="profile-actions">
+        <button type="button" id="refreshMsgBtn" class="btn-refresh" onclick="manualCheckFeedback()">🔄 메시지확인</button>
+        <button type="button" class="btn-edit" onclick="enableEditMode()">수정</button>
+      </div>
     </div>
 
     <!-- 회원 정보 입력 폼 -->
@@ -748,6 +820,19 @@
       const cachedCount = Number(localStorage.getItem(COUNT_CACHE_KEY)) || 0;
       renderVoyageMap(cachedCount);
       loadSavedMember();
+
+      // 화면을 켜둔 상태에서도 선생님이 새 메시지를 입력하면 25초마다 자동 감지하여 깜빡임 시작
+      setInterval(() => {
+        if (document.visibilityState !== "visible") return;
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        try {
+          const info = JSON.parse(raw);
+          if (info.centerName && info.memberId && info.memberName) {
+            syncVoyageAndFeedback(info.centerName, info.memberId, info.memberName);
+          }
+        } catch (e) {}
+      }, 25000);
     };
 
     function updateCenterList(selectedCenter = "") {
@@ -811,10 +896,18 @@
       }
     }
 
-    function handleFeedbackDisplay(msg, memberName) {
+    function handleFeedbackDisplay(msg, memberName, forceOpen = false) {
       const banner = document.getElementById("feedbackBanner");
+      const newPill = document.getElementById("newFeedbackPill");
+      const refreshBtn = document.getElementById("refreshMsgBtn");
+
       if (!msg) {
         banner.classList.add("hidden");
+        banner.classList.remove("blink-alert");
+        if (refreshBtn) {
+          refreshBtn.classList.remove("btn-blink-alert");
+          refreshBtn.textContent = "🔄 메시지확인";
+        }
         currentFeedbackText = "";
         return;
       }
@@ -825,10 +918,24 @@
       document.getElementById("modalMemberTitle").textContent = `${memberName} 회원님에게 도착한 메시지!`;
       document.getElementById("modalFeedbackContent").textContent = msg;
 
-      // 새로운 피드백 문구일 경우 자동으로 팝업 표시
+      // 새로운(미확인) 피드백 문구일 경우: 메시지 확인란과 버튼이 눈에 띄게 깜빡거림!
       const lastSeen = localStorage.getItem(SEEN_FEEDBACK_KEY) || "";
       if (lastSeen !== msg) {
-        openFeedbackModal();
+        newPill.classList.remove("hidden");
+        banner.classList.add("blink-alert");
+        if (refreshBtn) {
+          refreshBtn.classList.add("btn-blink-alert");
+          refreshBtn.textContent = "🔔 새 메시지!";
+        }
+        if (forceOpen) openFeedbackModal();
+      } else {
+        newPill.classList.add("hidden");
+        banner.classList.remove("blink-alert");
+        if (refreshBtn) {
+          refreshBtn.classList.remove("btn-blink-alert");
+          refreshBtn.textContent = "🔄 메시지확인";
+        }
+        if (forceOpen) openFeedbackModal();
       }
     }
 
@@ -837,10 +944,63 @@
       document.getElementById("feedbackModal").classList.remove("hidden");
     }
 
+    // 회원이 팝업에서 [확인했어요!]를 누르면 깜빡임 종료 + 구글 시트 E열에 '읽음(초록색)' 자동 전송
     function closeFeedbackModal() {
       document.getElementById("feedbackModal").classList.add("hidden");
+      document.getElementById("newFeedbackPill").classList.add("hidden");
+      document.getElementById("feedbackBanner").classList.remove("blink-alert");
+
+      const refreshBtn = document.getElementById("refreshMsgBtn");
+      if (refreshBtn) {
+        refreshBtn.classList.remove("btn-blink-alert");
+        refreshBtn.textContent = "🔄 메시지확인";
+      }
+
       if (currentFeedbackText) {
         localStorage.setItem(SEEN_FEEDBACK_KEY, currentFeedbackText);
+
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          try {
+            const info = JSON.parse(raw);
+            fetch(GAS_WEB_APP_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({
+                action: "markRead",
+                centerName: info.centerName,
+                memberId: info.memberId
+              })
+            }).catch(() => {});
+          } catch (e) {}
+        }
+      }
+    }
+
+    async function manualCheckFeedback() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const info = JSON.parse(raw);
+      showStatus("loading", "🔄 최신 항해 기록과 선생님 메시지를 확인 중입니다...");
+      try {
+        const url = `${GAS_WEB_APP_URL}?centerName=${encodeURIComponent(info.centerName)}&memberId=${encodeURIComponent(info.memberId)}&_t=${Date.now()}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.status === "success") {
+          if (typeof data.totalCount === "number") {
+            localStorage.setItem(COUNT_CACHE_KEY, data.totalCount);
+            renderVoyageMap(data.totalCount);
+          }
+          const msg = (data.feedbackMsg || "").trim();
+          if (msg) {
+            handleFeedbackDisplay(msg, info.memberName, true);
+            showStatus("success", "💌 선생님의 칭찬 & 피드백 메시지를 불러왔어요!");
+          } else {
+            showStatus("success", `✅ 동기화 완료! (누적 ${data.totalCount || 0}회 / 아직 등록된 메시지가 없습니다)`);
+          }
+        }
+      } catch (e) {
+        showStatus("error", "❌ 메시지 확인 중 오류가 발생했습니다.");
       }
     }
 
