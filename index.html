@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>스터디 플래너 항해 퀘스트 🚀</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="플래너항해" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzRGNDZFNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwMjg0QzciLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImdvbGQiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI0ZERTA0NyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI0MCIgcj0iMTU4IiBmaWxsPSJub25lIiBzdHJva2U9IiNCQUU2RkQiIHN0cm9rZS13aWR0aD0iMTQiIHN0cm9rZS1kYXNoYXJyYXk9IjE4LDE0Ii8+CiAgPHBhdGggZD0iTTEyMCAzNDUgUTE4OCAzMTUgMjU2IDM0NSBUMzkyIDM0NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN0REM0ZDIiBzdHJva2Utd2lkdGg9IjE4IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTQwIDM4NSBRMTk4IDM2MCAyNTYgMzg1IFQzNzIgMzg1IiBmaWxsPSJub25lIiBzdHJva2U9IiMzOEJERjgiIHN0cm9rZS13aWR0aD0iMTQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwhLS0gU2FpbGJvYXQgLS0+CiAgPHBhdGggZD0iTTE2NSAyOTUgTDM0NyAyOTUgTDMxOCAzMzUgTDE5NCAzMzUgWiIgZmlsbD0idXJsKCNnb2xkKSIvPgogIDxyZWN0IHg9IjI0OSIgeT0iMTM1IiB3aWR0aD0iMTQiIGhlaWdodD0iMTYwIiByeD0iNyIgZmlsbD0iI0ZGRkZGRiIvPgogIDxwYXRoIGQ9Ik0yNjMgMTQ1IEwzNTAgMjc4IEwyNjMgMjc4IFoiIGZpbGw9IiNGRkZGRkYiLz4KICA8cGF0aCBkPSJNMjQ5IDE2NSBMMTc1IDI3OCBMMjQ5IDI3OCBaIiBmaWxsPSIjRkVGMDhBIi8+CiAgPGNpcmNsZSBjeD0iMzc4IiBjeT0iMTM0IiByPSIzMiIgZmlsbD0iI0ZCQkYyNCIvPgo8L3N2Zz4=" />
   <style>
     :root {
       --primary: #4F46E5;
@@ -593,6 +600,62 @@
       font-weight: 800;
       cursor: pointer;
     }
+
+    /* ================== PWA 앱 설치 유도 카드 ================== */
+    .pwa-install-card {
+      margin-top: 18px;
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+      border: 1.5px solid #334155;
+      border-radius: 16px;
+      padding: 13px 14px;
+      color: #F8FAFC;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .pwa-info strong {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #FDE047;
+      margin-bottom: 3px;
+    }
+    .pwa-info span {
+      display: block;
+      font-size: 12px;
+      color: #CBD5E1;
+      line-height: 1.35;
+    }
+    .btn-pwa-install {
+      background: linear-gradient(90deg, #10B981, #059669);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
+    }
+    .ios-guide-box {
+      margin-top: 18px;
+      background: #F8FAFC;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.45;
+    }
+    .ios-guide-box strong {
+      color: #1E1B4B;
+      display: block;
+      margin-bottom: 3px;
+      font-size: 13.5px;
+    }
   </style>
 </head>
 <body>
@@ -782,6 +845,21 @@
 
     <button type="button" id="submitBtn" class="btn-submit" onclick="submitPlanner()">인증샷 제출하고 전진하기 🚀</button>
     <div id="statusBox" class="status-toast"></div>
+
+    <!-- 📲 안드로이드/크롬 원터치 앱 설치 배너 -->
+    <div id="pwaInstallCard" class="pwa-install-card hidden">
+      <div class="pwa-info">
+        <strong>📲 바탕화면에 앱으로 꺼내놓기</strong>
+        <span>설치하면 다음부터 카톡을 찾지 않고 아이콘 터치 1초 만에 바로 열려요!</span>
+      </div>
+      <button type="button" id="pwaInstallBtn" class="btn-pwa-install" onclick="triggerPwaInstall()">앱 설치</button>
+    </div>
+
+    <!-- 🍎 아이폰(Safari) 홈 화면 추가 안내 -->
+    <div id="iosInstallGuide" class="ios-guide-box hidden">
+      <strong>🍎 아이폰 바탕화면 앱 추가 방법</strong>
+      하단 가운데 <b>공유 버튼(⬆️)</b>을 누른 뒤 <b>[홈 화면에 추가]</b>를 선택하면 전용 앱 아이콘이 생성됩니다!
+    </div>
   </div>
 
   <!-- 💌 선생님 칭찬 & 피드백 팝업 모달 -->
@@ -839,6 +917,70 @@
     let currentAllFeedbacks = [];
     let currentUnreadCount = 0;
 
+    let deferredPrompt = null;
+
+    // 서비스 워커 등록 (PWA 앱 설치 활성화)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(err => console.warn("SW 등록 대기:", err));
+      });
+    }
+
+    // 안드로이드/크롬 앱 설치 이벤트 감지
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+      if (!isStandalone) {
+        document.getElementById("pwaInstallCard").classList.remove("hidden");
+      }
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredPrompt = null;
+      document.getElementById("pwaInstallCard").classList.add("hidden");
+      showStatus("success", "🎉 바탕화면에 '플래너항해' 앱이 설치되었습니다!");
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredPrompt) {
+        alert("브라우저 우측 상단 메뉴(⋮)에서 [홈 화면에 추가] 또는 [앱 설치]를 눌러주세요!");
+        return;
+      }
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") {
+        document.getElementById("pwaInstallCard").classList.add("hidden");
+      }
+      deferredPrompt = null;
+    }
+
+    function checkIosInstallGuide() {
+      const ua = window.navigator.userAgent.toLowerCase();
+      const isIos = /iphone|ipad|ipod/.test(ua);
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+      if (isIos && !isStandalone) {
+        document.getElementById("iosInstallGuide").classList.remove("hidden");
+      }
+    }
+
+    // URL 파라미터(?center=경기병점_Hi병점)로 접속 시 지점/센터 자동 선택
+    function applyCenterFromUrlParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const paramCenter = (params.get("center") || "").trim();
+        if (!paramCenter) return;
+
+        for (const [bName, cList] of Object.entries(BRANCH_CENTERS)) {
+          if (cList.includes(paramCenter)) {
+            document.getElementById("branchSelect").value = bName;
+            updateCenterList(paramCenter);
+            break;
+          }
+        }
+      } catch (e) {}
+    }
+
     window.onload = function() {
       const branchSelect = document.getElementById("branchSelect");
       Object.keys(BRANCH_CENTERS).forEach(branch => {
@@ -847,6 +989,9 @@
         opt.textContent = branch;
         branchSelect.appendChild(opt);
       });
+
+      applyCenterFromUrlParam();
+      checkIosInstallGuide();
 
       const cachedCount = Number(localStorage.getItem(COUNT_CACHE_KEY)) || 0;
       renderVoyageMap(cachedCount);
