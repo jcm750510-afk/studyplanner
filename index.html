@@ -543,14 +543,44 @@
       background: #F8FAFC;
       border: 1.5px solid #E2E8F0;
       border-radius: 16px;
-      padding: 16px 14px;
-      font-size: 15.5px;
+      padding: 12px;
+      font-size: 14.5px;
       font-weight: 700;
-      line-height: 1.55;
+      line-height: 1.5;
       color: #1E293B;
+      margin-bottom: 16px;
+      max-height: 280px;
+      overflow-y: auto;
+      text-align: left;
+    }
+    .fb-item {
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .fb-item:last-child { margin-bottom: 0; }
+    .fb-item.unread {
+      background: #FFFBEB;
+      border-color: #F59E0B;
+    }
+    .fb-item-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #64748B;
+      margin-bottom: 5px;
+    }
+    .fb-item.unread .fb-item-meta { color: #B45309; }
+    .fb-item-body {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #0F172A;
       white-space: pre-wrap;
       word-break: keep-all;
-      margin-bottom: 18px;
     }
     .modal-btn {
       width: 100%;
@@ -806,7 +836,8 @@
     ];
 
     let compressedBase64 = "";
-    let currentFeedbackText = "";
+    let currentAllFeedbacks = [];
+    let currentUnreadCount = 0;
 
     window.onload = function() {
       const branchSelect = document.getElementById("branchSelect");
@@ -888,46 +919,68 @@
             localStorage.setItem(COUNT_CACHE_KEY, data.totalCount);
             renderVoyageMap(data.totalCount);
           }
-          const msg = (data.feedbackMsg || "").trim();
-          handleFeedbackDisplay(msg, memberName);
+          handleFeedbackData(data, memberName, false);
         }
       } catch (e) {
         console.warn("동기화 대기:", e);
       }
     }
 
-    function handleFeedbackDisplay(msg, memberName, forceOpen = false) {
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function handleFeedbackData(data, memberName, forceOpen = false) {
       const banner = document.getElementById("feedbackBanner");
       const newPill = document.getElementById("newFeedbackPill");
       const refreshBtn = document.getElementById("refreshMsgBtn");
 
-      if (!msg) {
+      const unreadList = Array.isArray(data.unreadFeedbacks) ? data.unreadFeedbacks : [];
+      const allList = Array.isArray(data.allFeedbacks) ? data.allFeedbacks : [];
+
+      currentAllFeedbacks = allList;
+      currentUnreadCount = unreadList.length;
+
+      if (allList.length === 0) {
         banner.classList.add("hidden");
         banner.classList.remove("blink-alert");
         if (refreshBtn) {
           refreshBtn.classList.remove("btn-blink-alert");
           refreshBtn.textContent = "🔄 메시지확인";
         }
-        currentFeedbackText = "";
         return;
       }
 
-      currentFeedbackText = msg;
+      const topMsg = unreadList.length > 0 ? unreadList[unreadList.length - 1].msg : allList[0].msg;
       banner.classList.remove("hidden");
-      document.getElementById("bannerPreviewText").textContent = msg;
-      document.getElementById("modalMemberTitle").textContent = `${memberName} 회원님에게 도착한 메시지!`;
-      document.getElementById("modalFeedbackContent").textContent = msg;
+      document.getElementById("bannerPreviewText").textContent = topMsg;
+      document.getElementById("modalMemberTitle").textContent = `${memberName} 회원님에게 도착한 피드백 (${allList.length}건)`;
 
-      // 새로운(미확인) 피드백 문구일 경우: 메시지 확인란과 버튼이 눈에 띄게 깜빡거림!
-      const lastSeen = localStorage.getItem(SEEN_FEEDBACK_KEY) || "";
-      if (lastSeen !== msg) {
+      // 모달 본문에 전체 피드백 내역(미확인 건 강조) 렌더링
+      const modalContentEl = document.getElementById("modalFeedbackContent");
+      modalContentEl.innerHTML = allList.map(item => `
+        <div class="fb-item ${item.isRead ? '' : 'unread'}">
+          <div class="fb-item-meta">
+            <span>📌 ${item.order}회차 (${escapeHtml(item.date)})</span>
+            <span>${item.isRead ? '✅ 확인완료' : '🔔 NEW 새 메시지'}</span>
+          </div>
+          <div class="fb-item-body">${escapeHtml(item.msg)}</div>
+        </div>
+      `).join("");
+
+      // G열이 아직 확인되지 않은 미확인 메시지가 있으면 깜빡임 알림 작동!
+      if (unreadList.length > 0) {
+        newPill.textContent = unreadList.length > 1 ? `NEW ${unreadList.length}` : "NEW";
         newPill.classList.remove("hidden");
         banner.classList.add("blink-alert");
         if (refreshBtn) {
           refreshBtn.classList.add("btn-blink-alert");
-          refreshBtn.textContent = "🔔 새 메시지!";
+          refreshBtn.textContent = `🔔 새 메시지(${unreadList.length})`;
         }
-        if (forceOpen) openFeedbackModal();
       } else {
         newPill.classList.add("hidden");
         banner.classList.remove("blink-alert");
@@ -935,17 +988,20 @@
           refreshBtn.classList.remove("btn-blink-alert");
           refreshBtn.textContent = "🔄 메시지확인";
         }
-        if (forceOpen) openFeedbackModal();
+      }
+
+      if (forceOpen) {
+        openFeedbackModal();
       }
     }
 
     function openFeedbackModal() {
-      if (!currentFeedbackText) return;
+      if (currentAllFeedbacks.length === 0) return;
       document.getElementById("feedbackModal").classList.remove("hidden");
     }
 
-    // 회원이 팝업에서 [확인했어요!]를 누르면 깜빡임 종료 + 구글 시트 E열에 '읽음(초록색)' 자동 전송
-    function closeFeedbackModal() {
+    // 회원이 팝업에서 [확인했어요!] 클릭 -> 구글 시트 G열에 '✅ 확인완료 (MM/dd HH:mm)' 기록!
+    async function closeFeedbackModal() {
       document.getElementById("feedbackModal").classList.add("hidden");
       document.getElementById("newFeedbackPill").classList.add("hidden");
       document.getElementById("feedbackBanner").classList.remove("blink-alert");
@@ -956,14 +1012,13 @@
         refreshBtn.textContent = "🔄 메시지확인";
       }
 
-      if (currentFeedbackText) {
-        localStorage.setItem(SEEN_FEEDBACK_KEY, currentFeedbackText);
-
+      if (currentUnreadCount > 0) {
+        currentUnreadCount = 0;
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           try {
             const info = JSON.parse(raw);
-            fetch(GAS_WEB_APP_URL, {
+            await fetch(GAS_WEB_APP_URL, {
               method: "POST",
               headers: { "Content-Type": "text/plain;charset=utf-8" },
               body: JSON.stringify({
@@ -971,8 +1026,12 @@
                 centerName: info.centerName,
                 memberId: info.memberId
               })
-            }).catch(() => {});
-          } catch (e) {}
+            });
+            // G열 반영 후 화면 내 상태도 확인완료로 갱신
+            syncVoyageAndFeedback(info.centerName, info.memberId, info.memberName);
+          } catch (e) {
+            console.warn("읽음 기록 전송 오류:", e);
+          }
         }
       }
     }
@@ -981,7 +1040,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const info = JSON.parse(raw);
-      showStatus("loading", "🔄 최신 항해 기록과 선생님 메시지를 확인 중입니다...");
+      showStatus("loading", "🔄 최신 누적 기록과 선생님 메시지를 확인 중입니다...");
       try {
         const url = `${GAS_WEB_APP_URL}?centerName=${encodeURIComponent(info.centerName)}&memberId=${encodeURIComponent(info.memberId)}&_t=${Date.now()}`;
         const res = await fetch(url);
@@ -991,11 +1050,12 @@
             localStorage.setItem(COUNT_CACHE_KEY, data.totalCount);
             renderVoyageMap(data.totalCount);
           }
-          const msg = (data.feedbackMsg || "").trim();
-          if (msg) {
-            handleFeedbackDisplay(msg, info.memberName, true);
-            showStatus("success", "💌 선생님의 칭찬 & 피드백 메시지를 불러왔어요!");
+          const allList = Array.isArray(data.allFeedbacks) ? data.allFeedbacks : [];
+          if (allList.length > 0) {
+            handleFeedbackData(data, info.memberName, true);
+            showStatus("success", `💌 선생님의 피드백 ${allList.length}건을 불러왔어요!`);
           } else {
+            handleFeedbackData(data, info.memberName, false);
             showStatus("success", `✅ 동기화 완료! (누적 ${data.totalCount || 0}회 / 아직 등록된 메시지가 없습니다)`);
           }
         }
@@ -1179,9 +1239,7 @@
           localStorage.setItem(COUNT_CACHE_KEY, newCount);
           renderVoyageMap(newCount);
 
-          if (result.feedbackMsg) {
-            handleFeedbackDisplay(result.feedbackMsg, memberName);
-          }
+          handleFeedbackData(result, memberName, false);
 
           showStatus("success", `⛵ ${result.message} (누적 ${newCount}회 항해 완료!)`);
           compressedBase64 = "";
