@@ -1,1260 +1,527 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>스터디 플래너 항해 퀘스트 🚀</title>
-  <style>
-    :root {
-      --primary: #4F46E5;
-      --primary-light: #EEF2FF;
-      --accent: #06B6D4;
-      --gold: #F59E0B;
-      --bg: #0F172A;
-      --surface: #FFFFFF;
-      --text: #0F172A;
-      --muted: #64748B;
-      --border: #E2E8F0;
-      --success: #10B981;
-    }
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
-    }
-    body {
-      margin: 0;
-      padding: 12px;
-      background: linear-gradient(160deg, #0F172A 0%, #1E1B4B 50%, #0F172A 100%);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      min-height: 100vh;
-    }
-    .app-shell {
-      width: 100%;
-      max-width: 440px;
-      background: var(--surface);
-      border-radius: 26px;
-      padding: 20px 16px 26px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
-      overflow: hidden;
-    }
+// =========================================================================
+// [경기본부 러닝센터] 스터디 플래너 행 누적 + 양방향 피드백 백엔드 (Code.gs - V4)
+// =========================================================================
+// 시트 열 구조 (각 센터 시트):
+// A열: 회원번호 | B열: 학년 | C열: 회원이름 | D열: 누적회차
+// E열: 📸 업로드 사진 | F열: 💌 칭찬문구 & 피드백 | G열: ✅ 메시지 확인
+// =========================================================================
 
-    /* 상단 헤더 */
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-    .quest-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: linear-gradient(90deg, #4F46E5, #7C3AED);
-      color: #FFFFFF;
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 4px 11px;
-      border-radius: 999px;
-      letter-spacing: -0.2px;
-    }
-    .live-dot {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #059669;
-      background: #ECFDF5;
-      padding: 4px 9px;
-      border-radius: 999px;
-    }
-    .live-dot::before {
-      content: "";
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #10B981;
-      animation: pulse 1.6s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(1.3); }
-    }
+// ✅ 현재 연결된 배포 ID 및 웹 앱 URL (검증 및 관리용 상수)
+const DEPLOYMENT_ID = "AKfycbx0CGNFYf54jMhAe5yXfEd2mP1UiisbKg6m1FCU5M_a9p7_GveEt_JPw50G_rkpO-K3nw";
+const WEB_APP_URL = "https://script.google.com/macros/s/" + DEPLOYMENT_ID + "/exec";
 
-    h1 {
-      font-size: 22px;
-      font-weight: 900;
-      margin: 4px 0 3px;
-      letter-spacing: -0.6px;
-      color: #0F172A;
-    }
-    .subtitle {
-      font-size: 13px;
-      color: var(--muted);
-      margin: 0 0 14px;
-      line-height: 1.4;
-    }
+// ✅ 구글 드라이브 인증샷 저장 메인 폴더 ID
+const ROOT_FOLDER_ID = "1R7wSiANw2b5BsZTR2fcICZSXr-9bea19";
 
-    /* ================== 40회 대항해 퀘스트 카드 ================== */
-    .voyage-card {
-      background: linear-gradient(180deg, #0369A1 0%, #075985 60%, #0C4A6E 100%);
-      border-radius: 20px;
-      padding: 14px 13px;
-      margin-bottom: 14px;
-      color: #FFFFFF;
-      box-shadow: 0 10px 22px rgba(3, 105, 161, 0.32);
-      border: 1.5px solid rgba(125, 211, 252, 0.35);
-    }
-    .voyage-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      gap: 6px;
-    }
-    .voyage-title {
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: -0.3px;
-    }
-    .rank-chip {
-      background: rgba(15, 23, 42, 0.45);
-      border: 1px solid rgba(253, 224, 71, 0.55);
-      color: #FDE047;
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
+// ✅ 자동 생성 대시보드 시트명
+const CENTER_DASHBOARD_NAME = "📊센터별_대시보드";
+const MEMBER_DASHBOARD_NAME = "🏆회원별_누적현황";
 
-    .map-frame {
-      background: linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 100%);
-      border-radius: 15px;
-      padding: 6px;
-      border: 2px solid #38BDF8;
-      position: relative;
-    }
-    .map-svg {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-    @keyframes floatShip {
-      0%, 100% { transform: translateY(0px) rotate(-3deg); }
-      50% { transform: translateY(-4px) rotate(3deg); }
-    }
-    .ship-float {
-      animation: floatShip 2.2s ease-in-out infinite;
-      transform-origin: center;
-    }
+/**
+ * [최초 1회 초기화]
+ * Apps Script 상단에서 'initSystem' 선택 후 [실행]을 누르면
+ * 드라이브 공유 권한 설정 및 대시보드 2종이 즉시 생성됩니다.
+ */
+function initSystem() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const rootFolder = DriveApp.getFolderById(ROOT_FOLDER_ID);
+  rootFolder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  updateAllDashboards(ss);
+  Logger.log("✅ V4 시스템 초기화 완료 | 배포 ID: " + DEPLOYMENT_ID);
+  Logger.log("🔗 웹 앱 URL: " + WEB_APP_URL);
+}
 
-    /* 진행률 바 & 하단 스탯 */
-    .progress-wrap {
-      margin-top: 10px;
-    }
-    .progress-labels {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 5px;
-      font-size: 12.5px;
-    }
-    .count-highlight {
-      font-weight: 800;
-      color: #FFFFFF;
-    }
-    .count-highlight span {
-      font-size: 18px;
-      color: #FDE047;
-      font-weight: 900;
-    }
-    .next-goal-text {
-      color: #BAE6FD;
-      font-weight: 700;
-      font-size: 12px;
-    }
-    .progress-bar-bg {
-      width: 100%;
-      height: 9px;
-      background: rgba(15, 23, 42, 0.4);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #FBBF24, #F59E0B, #FEF08A);
-      border-radius: 999px;
-      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+/**
+ * [GET 요청] GitHub Pages(index.html) -> Google Sheets 실시간 조회
+ * 브라우저에서 WEB_APP_URL을 직접 열면 현재 배포 ID와 V4 적용 여부를 바로 확인할 수 있습니다.
+ */
+function doGet(e) {
+  try {
+    const centerName = (e && e.parameter && e.parameter.centerName) ? String(e.parameter.centerName).trim() : "";
+    const memberId = (e && e.parameter && e.parameter.memberId) ? String(e.parameter.memberId).trim() : "";
 
-    /* ================== 선생님 칭찬 & 피드백 배너 ================== */
-    .feedback-banner {
-      background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
-      border: 2px solid #F59E0B;
-      border-radius: 15px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.15);
-    }
-    .feedback-banner:active {
-      transform: scale(0.99);
-    }
-    @keyframes bannerBlink {
-      0%, 100% {
-        background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
-        border-color: #F59E0B;
-        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7), 0 4px 14px rgba(245, 158, 11, 0.25);
-        transform: scale(1);
-      }
-      50% {
-        background: linear-gradient(135deg, #FEF08A 0%, #FDE047 100%);
-        border-color: #EF4444;
-        box-shadow: 0 0 0 8px rgba(239, 68, 68, 0), 0 6px 20px rgba(239, 68, 68, 0.45);
-        transform: scale(1.018);
-      }
-    }
-    @keyframes iconWiggle {
-      0%, 100% { transform: rotate(0deg) scale(1); }
-      25% { transform: rotate(-14deg) scale(1.15); }
-      75% { transform: rotate(14deg) scale(1.15); }
-    }
-    @keyframes btnBlink {
-      0%, 100% {
-        background: #EF4444;
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75);
-      }
-      50% {
-        background: #F59E0B;
-        box-shadow: 0 0 0 7px rgba(245, 158, 11, 0);
-      }
-    }
-    .feedback-banner.blink-alert {
-      animation: bannerBlink 1.15s ease-in-out infinite;
-    }
-    .feedback-banner.blink-alert .fb-icon {
-      animation: iconWiggle 0.9s ease-in-out infinite;
-    }
-    .feedback-banner.blink-alert .fb-btn {
-      background: #EF4444;
-    }
-    .btn-refresh.btn-blink-alert {
-      animation: btnBlink 1.1s ease-in-out infinite;
-    }
-    .fb-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    .fb-icon {
-      font-size: 20px;
-      flex-shrink: 0;
-    }
-    .fb-text-wrap {
-      min-width: 0;
-    }
-    .fb-label {
-      font-size: 11px;
-      font-weight: 800;
-      color: #B45309;
-      margin-bottom: 2px;
-    }
-    .fb-preview {
-      font-size: 13.5px;
-      font-weight: 800;
-      color: #78350F;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .fb-btn {
-      background: #F59E0B;
-      color: #FFFFFF;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 7px 11px;
-      border-radius: 10px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    /* ================== 회원 프로필 카드 & 입력 폼 ================== */
-    .profile-card {
-      background: var(--primary-light);
-      border: 1.5px solid #C7D2FE;
-      border-radius: 16px;
-      padding: 13px 14px;
-      margin-bottom: 15px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .profile-info strong {
-      display: block;
-      font-size: 15px;
-      font-weight: 800;
-      color: #1E1B4B;
-      margin-bottom: 3px;
-    }
-    .profile-info span {
-      font-size: 13px;
-      color: #4338CA;
-      font-weight: 700;
-    }
-    .profile-actions {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .btn-refresh {
-      background: #4F46E5;
-      border: none;
-      color: #FFFFFF;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 7px 10px;
-      border-radius: 10px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-refresh:active { background: #3730A3; }
-    .btn-edit {
-      background: #FFFFFF;
-      border: 1.5px solid #A5B4FC;
-      color: #3730A3;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 7px 10px;
-      border-radius: 10px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .new-pill {
-      display: inline-block;
-      background: #EF4444;
-      color: #FFFFFF;
-      font-size: 10px;
-      font-weight: 900;
-      padding: 2px 6px;
-      border-radius: 999px;
-      margin-left: 4px;
-      vertical-align: middle;
-    }
-
-    .form-box {
-      background: #F8FAFC;
-      border: 1.5px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      margin-bottom: 15px;
-    }
-    .form-group {
-      margin-bottom: 11px;
-    }
-    label {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 800;
-      margin-bottom: 5px;
-      color: #334155;
-    }
-    select, input[type="text"] {
-      width: 100%;
-      padding: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      border: 1.5px solid #CBD5E1;
-      border-radius: 12px;
-      background: #FFFFFF;
-      color: var(--text);
-      outline: none;
-    }
-    select:focus, input[type="text"]:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
-    }
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 9px;
-    }
-    .btn-save-info {
-      width: 100%;
-      padding: 13px;
-      margin-top: 4px;
-      background: #1E293B;
-      color: #FFFFFF;
-      border: none;
-      border-radius: 12px;
-      font-size: 14.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .btn-save-info:active {
-      background: #0F172A;
-    }
-
-    /* ================== 사진 업로드 영역 ================== */
-    .upload-zone {
-      border: 2.5px dashed #818CF8;
-      border-radius: 18px;
-      padding: 22px 14px;
-      text-align: center;
-      background: #F5F3FF;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .upload-zone:active {
-      background: #EDE9FE;
-      transform: scale(0.99);
-    }
-    .upload-emoji {
-      font-size: 36px;
-      margin-bottom: 6px;
-    }
-    .upload-main {
-      font-size: 15.5px;
-      font-weight: 800;
-      color: #1E1B4B;
-    }
-    .upload-sub {
-      font-size: 12.5px;
-      color: #6366F1;
-      font-weight: 600;
-      margin-top: 4px;
-    }
-
-    #previewWrap {
-      margin-top: 12px;
-      display: none;
-      text-align: center;
-    }
-    #previewImg {
-      width: 100%;
-      max-height: 260px;
-      object-fit: contain;
-      border-radius: 14px;
-      border: 2px solid #C7D2FE;
-      background: #F8FAFC;
-    }
-
-    .btn-submit {
-      width: 100%;
-      padding: 16px;
-      margin-top: 16px;
-      background: linear-gradient(90deg, #4F46E5, #2563EB);
-      color: #FFFFFF;
-      border: none;
-      border-radius: 15px;
-      font-size: 16.5px;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
-      letter-spacing: -0.3px;
-    }
-    .btn-submit:active {
-      transform: translateY(1px);
-    }
-    .btn-submit:disabled {
-      background: #94A3B8;
-      box-shadow: none;
-      cursor: not-allowed;
-    }
-
-    .status-toast {
-      margin-top: 13px;
-      padding: 12px 14px;
-      border-radius: 13px;
-      font-size: 13.5px;
-      font-weight: 700;
-      text-align: center;
-      display: none;
-      line-height: 1.4;
-    }
-    .status-loading { background: #FEF3C7; color: #92400E; }
-    .status-success { background: #DCFCE7; color: #166534; }
-    .status-error { background: #FEE2E2; color: #991B1B; }
-    .hidden { display: none !important; }
-
-    /* ================== 칭찬 & 피드백 팝업 모달 ================== */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(4px);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-      z-index: 9999;
-      animation: fadeIn 0.2s ease;
-    }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes bounceIn {
-      0% { transform: scale(0.85); opacity: 0; }
-      70% { transform: scale(1.03); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .modal-box {
-      width: 100%;
-      max-width: 365px;
-      background: #FFFFFF;
-      border-radius: 26px;
-      padding: 26px 20px 22px;
-      text-align: center;
-      border: 3px solid #FBBF24;
-      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
-      animation: bounceIn 0.32s ease;
-    }
-    .modal-icon {
-      font-size: 48px;
-      margin-bottom: 6px;
-    }
-    .modal-tag {
-      display: inline-block;
-      background: #FEF3C7;
-      color: #B45309;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 8px;
-    }
-    .modal-heading {
-      font-size: 19px;
-      font-weight: 900;
-      color: #0F172A;
-      margin: 0 0 12px;
-      letter-spacing: -0.4px;
-    }
-    .modal-message {
-      background: #F8FAFC;
-      border: 1.5px solid #E2E8F0;
-      border-radius: 16px;
-      padding: 12px;
-      font-size: 14.5px;
-      font-weight: 700;
-      line-height: 1.5;
-      color: #1E293B;
-      margin-bottom: 16px;
-      max-height: 280px;
-      overflow-y: auto;
-      text-align: left;
-    }
-    .fb-item {
-      background: #FFFFFF;
-      border: 1.5px solid #E2E8F0;
-      border-radius: 12px;
-      padding: 11px 12px;
-      margin-bottom: 8px;
-    }
-    .fb-item:last-child { margin-bottom: 0; }
-    .fb-item.unread {
-      background: #FFFBEB;
-      border-color: #F59E0B;
-    }
-    .fb-item-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: #64748B;
-      margin-bottom: 5px;
-    }
-    .fb-item.unread .fb-item-meta { color: #B45309; }
-    .fb-item-body {
-      font-size: 14.5px;
-      font-weight: 700;
-      color: #0F172A;
-      white-space: pre-wrap;
-      word-break: keep-all;
-    }
-    .modal-btn {
-      width: 100%;
-      padding: 14px;
-      background: linear-gradient(90deg, #4F46E5, #2563EB);
-      color: #FFFFFF;
-      border: none;
-      border-radius: 14px;
-      font-size: 15.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-  </style>
-</head>
-<body>
-  <div class="app-shell">
-    <div class="top-bar">
-      <span class="quest-badge">🔥 STUDY PLANNER QUEST</span>
-      <span class="live-dot">실시간 동기화</span>
-    </div>
-    <h1>나의 학습 탐험 항해지도</h1>
-    <p class="subtitle">플래너 인증할 때마다 탐험선이 전진! 40회 완주 보물섬에 도전하세요.</p>
-
-    <!-- ⛵ 40회 항해 여정 지도 (5 -> 10 -> 15 -> 20 -> 30 -> 40) -->
-    <div class="voyage-card">
-      <div class="voyage-top">
-        <div class="voyage-title">🧭 대항해 퀘스트 (목표 40회)</div>
-        <div class="rank-chip" id="voyageRankBadge">🌱 루키 항해사</div>
-      </div>
-
-      <div class="map-frame">
-        <svg id="voyageSvg" class="map-svg" viewBox="0 0 360 215" xmlns="http://www.w3.org/2000/svg">
-          <!-- 바다 물결 & 구름 포인트 -->
-          <path d="M18 28 Q32 22 46 28 T74 28" fill="none" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/>
-          <path d="M275 24 Q289 18 303 24 T331 24" fill="none" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/>
-          <path d="M155 198 Q170 192 185 198 T215 198" fill="none" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/>
-
-          <!-- 전체 예정 항로 (0 -> 5 -> 10 -> 15 -> 20 -> 30 -> 40 정확한 경유 경로) -->
-          <path id="baseRoutePath"
-                d="M 34 168 L 86 115 L 140 162 L 194 98 L 248 152 L 296 86 L 328 135"
-                fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-dasharray="6,6" stroke-linejoin="round" stroke-linecap="round" />
-
-          <!-- 완료된 황금 항로 -->
-          <path id="progressRoutePath"
-                d="M 34 168 L 86 115 L 140 162 L 194 98 L 248 152 L 296 86 L 328 135"
-                fill="none" stroke="#F59E0B" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" />
-
-          <!-- 0회: 출발항 -->
-          <g id="node-0">
-            <circle cx="34" cy="168" r="13" fill="#10B981" stroke="#FFFFFF" stroke-width="2.5"/>
-            <text x="34" y="172" text-anchor="middle" font-size="11">⚓</text>
-            <text x="34" y="192" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">출발(0)</text>
-          </g>
-
-          <!-- 5회: 스타트 섬 -->
-          <g id="node-5">
-            <circle cx="86" cy="115" r="14" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="2.5"/>
-            <text x="86" y="120" text-anchor="middle" font-size="12">🏝️</text>
-            <text x="86" y="95" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">산호섬(5)</text>
-          </g>
-
-          <!-- 10회: 루틴 정글 -->
-          <g id="node-10">
-            <circle cx="140" cy="162" r="14" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="2.5"/>
-            <text x="140" y="167" text-anchor="middle" font-size="12">🌋</text>
-            <text x="140" y="187" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">정글섬(10)</text>
-          </g>
-
-          <!-- 15회: 번개 해협 -->
-          <g id="node-15">
-            <circle cx="194" cy="98" r="14" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="2.5"/>
-            <text x="194" y="103" text-anchor="middle" font-size="12">⚡</text>
-            <text x="194" y="78" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">번개섬(15)</text>
-          </g>
-
-          <!-- 20회: 하프 타임 요새 -->
-          <g id="node-20">
-            <circle cx="248" cy="152" r="15" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="2.5"/>
-            <text x="248" y="157" text-anchor="middle" font-size="12">🏰</text>
-            <text x="248" y="178" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">요새섬(20)</text>
-          </g>
-
-          <!-- 30회: 별빛 등대 -->
-          <g id="node-30">
-            <circle cx="296" cy="86" r="15" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="2.5"/>
-            <text x="296" y="91" text-anchor="middle" font-size="12">🗼</text>
-            <text x="296" y="65" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">등대섬(30)</text>
-          </g>
-
-          <!-- 40회: 전설의 보물섬 -->
-          <g id="node-40">
-            <circle cx="328" cy="135" r="17" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="3"/>
-            <text x="328" y="141" text-anchor="middle" font-size="14">👑</text>
-            <text x="324" y="165" text-anchor="middle" font-size="10" font-weight="900" fill="#B45309">보물섬(40)</text>
-          </g>
-
-          <!-- 현재 내 탐험선 마커 -->
-          <g id="myBoatMarker" transform="translate(34, 168)">
-            <g class="ship-float">
-              <circle cx="0" cy="-21" r="15" fill="#EF4444" stroke="#FFFFFF" stroke-width="2.5"/>
-              <text x="0" y="-16" text-anchor="middle" font-size="15">⛵</text>
-            </g>
-          </g>
-        </svg>
-      </div>
-
-      <div class="progress-wrap">
-        <div class="progress-labels">
-          <div class="count-highlight">누적 인증 <span id="dispUploadCount">0</span> / 40회</div>
-          <div class="next-goal-text" id="dispNextGoal">산호섬(5회)까지 5회 남음!</div>
-        </div>
-        <div class="progress-bar-bg">
-          <div class="progress-bar-fill" id="progressBarFill"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 💌 선생님 칭찬 & 피드백 배너 -->
-    <div id="feedbackBanner" class="feedback-banner hidden" onclick="openFeedbackModal()">
-      <div class="fb-left">
-        <div class="fb-icon">💌</div>
-        <div class="fb-text-wrap">
-          <div class="fb-label">선생님 칭찬 & 피드백 도착! <span id="newFeedbackPill" class="new-pill hidden">NEW</span></div>
-          <div class="fb-preview" id="bannerPreviewText">터치해서 메시지를 확인하세요</div>
-        </div>
-      </div>
-      <div class="fb-btn">열어보기</div>
-    </div>
-
-    <!-- 저장된 회원 정보 프로필 카드 -->
-    <div id="savedInfoCard" class="profile-card hidden">
-      <div class="profile-info">
-        <strong id="dispCenter">경기병점_Hi병점</strong>
-        <span id="dispMember">중1 · 김민준 (12345)</span>
-      </div>
-      <div class="profile-actions">
-        <button type="button" id="refreshMsgBtn" class="btn-refresh" onclick="manualCheckFeedback()">🔄 메시지확인</button>
-        <button type="button" class="btn-edit" onclick="enableEditMode()">수정</button>
-      </div>
-    </div>
-
-    <!-- 회원 정보 입력 폼 -->
-    <div id="memberFormArea" class="form-box">
-      <div class="row-2">
-        <div class="form-group">
-          <label for="branchSelect">1. 소속 지점</label>
-          <select id="branchSelect" onchange="updateCenterList()">
-            <option value="">지점 선택</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="centerSelect">2. 러닝센터</label>
-          <select id="centerSelect">
-            <option value="">센터 선택</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="row-2">
-        <div class="form-group">
-          <label for="gradeSelect">3. 학년</label>
-          <select id="gradeSelect">
-            <option value="">학년 선택</option>
-            <option value="초4">초4</option>
-            <option value="초5">초5</option>
-            <option value="초6">초6</option>
-            <option value="예비중">예비중</option>
-            <option value="중1">중1</option>
-            <option value="중2">중2</option>
-            <option value="중3">중3</option>
-            <option value="고등">고등</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="memberIdInput">4. 회원번호</label>
-          <input type="text" id="memberIdInput" inputmode="numeric" placeholder="숫자 입력" />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="memberNameInput">5. 회원 이름</label>
-        <input type="text" id="memberNameInput" placeholder="이름 입력" />
-      </div>
-
-      <button type="button" class="btn-save-info" onclick="saveMemberInfoOnly()">💾 내 정보 기억하기 & 항해 기록 불러오기</button>
-    </div>
-
-    <!-- 사진 촬영 / 선택 영역 -->
-    <div class="upload-zone" onclick="document.getElementById('photoInput').click()">
-      <div class="upload-emoji">📸</div>
-      <div class="upload-main">여기를 눌러 플래너 사진 찍기 / 올리기</div>
-      <div class="upload-sub">오늘 작성한 계획표가 잘 보이게 찍어주세요!</div>
-    </div>
-    <input type="file" id="photoInput" accept="image/*" class="hidden" onchange="handleImageSelect(event)" />
-
-    <div id="previewWrap">
-      <img id="previewImg" alt="플래너 미리보기" />
-    </div>
-
-    <button type="button" id="submitBtn" class="btn-submit" onclick="submitPlanner()">인증샷 제출하고 전진하기 🚀</button>
-    <div id="statusBox" class="status-toast"></div>
-  </div>
-
-  <!-- 💌 선생님 칭찬 & 피드백 팝업 모달 -->
-  <div id="feedbackModal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <div class="modal-icon">🏆</div>
-      <div class="modal-tag">TEACHER'S FEEDBACK</div>
-      <h2 class="modal-heading" id="modalMemberTitle">선생님의 응원 메시지!</h2>
-      <div class="modal-message" id="modalFeedbackContent"></div>
-      <button type="button" class="modal-btn" onclick="closeFeedbackModal()">확인했어요! 계속 도전하기 🔥</button>
-    </div>
-  </div>
-
-  <script>
-    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz75J011vP_c1I09DcjkbafqVR2HhSt_DpRSItniWhL08bOTDu6dH_ABo4B49diYvqXfQ/exec";
-
-    const BRANCH_CENTERS = {
-      "안산서북": ["안산서북_원곡", "안산서북_Hi선부", "안산서북_초지", "안산서북_송호", "안산서북_월피", "안산서북_Hi와동", "안산서북_고잔", "안산서북_중앙"],
-      "안산상록": ["안산상록_호동", "안산상록_본오", "안산상록_초당", "안산상록_각골", "안산상록_본일", "안산상록_오름", "안산상록_해솔자이", "안산상록_새솔"],
-      "군포산본": ["군포산본_흥진", "군포산본_곡란", "군포산본_부곡중앙", "군포산본_Hi용천"],
-      "안양만안": ["안양만안_신안", "안양만안_박달", "안양만안_연현"],
-      "비산과천": ["비산과천_임곡", "비산과천_관양", "비산과천_수촌", "비산과천_샘모루"],
-      "안양평촌": ["안양평촌_한가람", "안양평촌_꿈마을", "안양평촌_호성", "안양평촌_평촌", "안양평촌_호계"],
-      "경기의왕": ["경기의왕_삼동", "경기의왕_내손", "경기의왕_오전"],
-      "수원남부": ["수원남부_권선", "수원남부_명당", "수원남부_매탄", "수원남부_힐스"],
-      "수원동부": ["수원동부_원천", "수원동부_신풍", "수원동부_청명", "수원동부_신나무", "수원동부_영통"],
-      "수원북부": ["수원북부_한일", "수원북부_다솔", "수원북부_조원", "수원북부_정자명인", "수원북부_숙지"],
-      "수원서부": ["수원서부_베스트", "수원서부_칠보", "수원서부_호매실", "수원서부_오목천"],
-      "경기병점": ["경기병점_Hi병점", "경기병점_Hi진안", "경기병점_Hi송산", "경기병점_망포", "경기병점_서천"],
-      "동탄": ["동탄_정현", "동탄_능동", "동탄_푸른", "동탄_다은솔빛", "동탄_나루솔빛", "동탄_청계", "동탄_한율", "동탄_서연"],
-      "경기오산": ["경기오산_Hi대림", "경기오산_삼환", "경기오산_운암", "경기오산_Hi세교", "경기오산_세미"],
-      "화성봉담": ["화성봉담_Hi동화", "화성봉담_Hi와우", "화성봉담_남양", "화성봉담_봉담"],
-      "경기평택": ["경기평택_소사벌", "경기평택_지산", "경기평택_이충", "경기평택_장당", "경기평택_중앙", "경기평택_Hi비전", "경기평택_고덕에듀"],
-      "향남안중": ["향남안중_Hi향남", "향남안중_청북", "향남안중_현화"],
-      "경기안성": ["경기안성_공도", "경기안성_Hi공도만정", "경기안성_비룡"]
-    };
-
-    const STORAGE_KEY = "dk_planner_member_v2";
-    const COUNT_CACHE_KEY = "dk_planner_count_v2";
-    const SEEN_FEEDBACK_KEY = "dk_planner_seen_fb_v2";
-    const MAX_GOAL = 40;
-
-    // 항해지도 마일스톤(5, 10, 15, 20, 30, 40)과 정확한 SVG 좌표 매핑
-    const WAYPOINTS = [
-      { count: 0,  x: 34,  y: 168 },
-      { count: 5,  x: 86,  y: 115 },
-      { count: 10, x: 140, y: 162 },
-      { count: 15, x: 194, y: 98  },
-      { count: 20, x: 248, y: 152 },
-      { count: 30, x: 296, y: 86  },
-      { count: 40, x: 328, y: 135 }
-    ];
-
-    let compressedBase64 = "";
-    let currentAllFeedbacks = [];
-    let currentUnreadCount = 0;
-
-    window.onload = function() {
-      const branchSelect = document.getElementById("branchSelect");
-      Object.keys(BRANCH_CENTERS).forEach(branch => {
-        const opt = document.createElement("option");
-        opt.value = branch;
-        opt.textContent = branch;
-        branchSelect.appendChild(opt);
+    if (!centerName || !memberId) {
+      return createJsonResponse({
+        status: "ok",
+        version: "V4-AppendLog-Bidirectional",
+        deploymentId: DEPLOYMENT_ID,
+        webAppUrl: WEB_APP_URL,
+        message: "경기본부 스터디 플래너 양방향 백엔드 정상 작동 중"
       });
-
-      const cachedCount = Number(localStorage.getItem(COUNT_CACHE_KEY)) || 0;
-      renderVoyageMap(cachedCount);
-      loadSavedMember();
-
-      // 화면을 켜둔 상태에서도 선생님이 새 메시지를 입력하면 25초마다 자동 감지하여 깜빡임 시작
-      setInterval(() => {
-        if (document.visibilityState !== "visible") return;
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        try {
-          const info = JSON.parse(raw);
-          if (info.centerName && info.memberId && info.memberName) {
-            syncVoyageAndFeedback(info.centerName, info.memberId, info.memberName);
-          }
-        } catch (e) {}
-      }, 25000);
-    };
-
-    function updateCenterList(selectedCenter = "") {
-      const branch = document.getElementById("branchSelect").value;
-      const centerSelect = document.getElementById("centerSelect");
-      centerSelect.innerHTML = '<option value="">센터 선택</option>';
-
-      if (branch && BRANCH_CENTERS[branch]) {
-        BRANCH_CENTERS[branch].forEach(cName => {
-          const opt = document.createElement("option");
-          opt.value = cName;
-          opt.textContent = cName.split("_")[1] || cName;
-          if (cName === selectedCenter) opt.selected = true;
-          centerSelect.appendChild(opt);
-        });
-      }
     }
 
-    function loadSavedMember() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      try {
-        const info = JSON.parse(raw);
-        if (info.branch && info.centerName && info.grade && info.memberId && info.memberName) {
-          document.getElementById("branchSelect").value = info.branch;
-          updateCenterList(info.centerName);
-          document.getElementById("gradeSelect").value = info.grade;
-          document.getElementById("memberIdInput").value = info.memberId;
-          document.getElementById("memberNameInput").value = info.memberName;
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const info = getMemberAggregateInfo(ss, centerName, memberId);
 
-          document.getElementById("dispCenter").textContent = info.centerName;
-          document.getElementById("dispMember").textContent = `${info.grade} · ${info.memberName} (번호: ${info.memberId})`;
+    return createJsonResponse({
+      status: "success",
+      version: "V4-AppendLog-Bidirectional",
+      deploymentId: DEPLOYMENT_ID,
+      centerName: centerName,
+      memberId: memberId,
+      totalCount: info.totalCount,
+      unreadFeedbacks: info.unreadFeedbacks,
+      latestFeedback: info.latestFeedback,
+      allFeedbacks: info.allFeedbacks
+    });
+  } catch (err) {
+    return createJsonResponse({ status: "error", message: err.message });
+  }
+}
 
-          document.getElementById("savedInfoCard").classList.remove("hidden");
-          document.getElementById("memberFormArea").classList.add("hidden");
+/**
+ * [POST 요청] GitHub Pages(index.html) -> Google Sheets 기록
+ * 1) action === "markRead": 회원이 팝업 확인 시 G열에 확인 일시 기록
+ * 2) 기본(upload): 기존 행을 덮어쓰지 않고 매번 새 행(Row) 추가
+ */
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    return createJsonResponse({
+      status: "error",
+      message: "동시 접속자가 많아 잠시 지연되고 있습니다. 5초 후 다시 시도해 주세요."
+    });
+  }
 
-          // 구글 시트에서 누적 횟수 및 선생님 피드백 동기화
-          syncVoyageAndFeedback(info.centerName, info.memberId, info.memberName);
-        }
-      } catch (e) {
-        console.error(e);
-      }
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return createJsonResponse({ status: "error", message: "전송된 데이터가 없습니다." });
     }
 
-    async function syncVoyageAndFeedback(centerName, memberId, memberName) {
-      try {
-        const url = `${GAS_WEB_APP_URL}?centerName=${encodeURIComponent(centerName)}&memberId=${encodeURIComponent(memberId)}&_t=${Date.now()}`;
-        const res = await fetch(url);
-        const data = await res.json();
+    const data = JSON.parse(e.postData.contents);
+    const action = String(data.action || "upload").trim();
+    const centerName = String(data.centerName || "").trim();
+    const memberId = String(data.memberId || "").trim();
 
-        if (data.status === "success") {
-          if (typeof data.totalCount === "number") {
-            localStorage.setItem(COUNT_CACHE_KEY, data.totalCount);
-            renderVoyageMap(data.totalCount);
-          }
-          handleFeedbackData(data, memberName, false);
-        }
-      } catch (e) {
-        console.warn("동기화 대기:", e);
+    // [분기 1] 회원이 피드백 팝업을 확인했을 때 -> G열에 확인 일시 기록
+    if (action === "markRead") {
+      if (!centerName || !memberId) {
+        return createJsonResponse({ status: "error", message: "회원 정보가 누락되었습니다." });
       }
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function handleFeedbackData(data, memberName, forceOpen = false) {
-      const banner = document.getElementById("feedbackBanner");
-      const newPill = document.getElementById("newFeedbackPill");
-      const refreshBtn = document.getElementById("refreshMsgBtn");
-
-      const unreadList = Array.isArray(data.unreadFeedbacks) ? data.unreadFeedbacks : [];
-      const allList = Array.isArray(data.allFeedbacks) ? data.allFeedbacks : [];
-
-      currentAllFeedbacks = allList;
-      currentUnreadCount = unreadList.length;
-
-      if (allList.length === 0) {
-        banner.classList.add("hidden");
-        banner.classList.remove("blink-alert");
-        if (refreshBtn) {
-          refreshBtn.classList.remove("btn-blink-alert");
-          refreshBtn.textContent = "🔄 메시지확인";
-        }
-        return;
-      }
-
-      const topMsg = unreadList.length > 0 ? unreadList[unreadList.length - 1].msg : allList[0].msg;
-      banner.classList.remove("hidden");
-      document.getElementById("bannerPreviewText").textContent = topMsg;
-      document.getElementById("modalMemberTitle").textContent = `${memberName} 회원님에게 도착한 피드백 (${allList.length}건)`;
-
-      // 모달 본문에 전체 피드백 내역(미확인 건 강조) 렌더링
-      const modalContentEl = document.getElementById("modalFeedbackContent");
-      modalContentEl.innerHTML = allList.map(item => `
-        <div class="fb-item ${item.isRead ? '' : 'unread'}">
-          <div class="fb-item-meta">
-            <span>📌 ${item.order}회차 (${escapeHtml(item.date)})</span>
-            <span>${item.isRead ? '✅ 확인완료' : '🔔 NEW 새 메시지'}</span>
-          </div>
-          <div class="fb-item-body">${escapeHtml(item.msg)}</div>
-        </div>
-      `).join("");
-
-      // G열이 아직 확인되지 않은 미확인 메시지가 있으면 깜빡임 알림 작동!
-      if (unreadList.length > 0) {
-        newPill.textContent = unreadList.length > 1 ? `NEW ${unreadList.length}` : "NEW";
-        newPill.classList.remove("hidden");
-        banner.classList.add("blink-alert");
-        if (refreshBtn) {
-          refreshBtn.classList.add("btn-blink-alert");
-          refreshBtn.textContent = `🔔 새 메시지(${unreadList.length})`;
-        }
-      } else {
-        newPill.classList.add("hidden");
-        banner.classList.remove("blink-alert");
-        if (refreshBtn) {
-          refreshBtn.classList.remove("btn-blink-alert");
-          refreshBtn.textContent = "🔄 메시지확인";
-        }
-      }
-
-      if (forceOpen) {
-        openFeedbackModal();
-      }
-    }
-
-    function openFeedbackModal() {
-      if (currentAllFeedbacks.length === 0) return;
-      document.getElementById("feedbackModal").classList.remove("hidden");
-    }
-
-    // 회원이 팝업에서 [확인했어요!] 클릭 -> 구글 시트 G열에 '✅ 확인완료 (MM/dd HH:mm)' 기록!
-    async function closeFeedbackModal() {
-      document.getElementById("feedbackModal").classList.add("hidden");
-      document.getElementById("newFeedbackPill").classList.add("hidden");
-      document.getElementById("feedbackBanner").classList.remove("blink-alert");
-
-      const refreshBtn = document.getElementById("refreshMsgBtn");
-      if (refreshBtn) {
-        refreshBtn.classList.remove("btn-blink-alert");
-        refreshBtn.textContent = "🔄 메시지확인";
-      }
-
-      if (currentUnreadCount > 0) {
-        currentUnreadCount = 0;
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          try {
-            const info = JSON.parse(raw);
-            await fetch(GAS_WEB_APP_URL, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify({
-                action: "markRead",
-                centerName: info.centerName,
-                memberId: info.memberId
-              })
-            });
-            // G열 반영 후 화면 내 상태도 확인완료로 갱신
-            syncVoyageAndFeedback(info.centerName, info.memberId, info.memberName);
-          } catch (e) {
-            console.warn("읽음 기록 전송 오류:", e);
-          }
-        }
-      }
-    }
-
-    async function manualCheckFeedback() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const info = JSON.parse(raw);
-      showStatus("loading", "🔄 최신 누적 기록과 선생님 메시지를 확인 중입니다...");
-      try {
-        const url = `${GAS_WEB_APP_URL}?centerName=${encodeURIComponent(info.centerName)}&memberId=${encodeURIComponent(info.memberId)}&_t=${Date.now()}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (data.status === "success") {
-          if (typeof data.totalCount === "number") {
-            localStorage.setItem(COUNT_CACHE_KEY, data.totalCount);
-            renderVoyageMap(data.totalCount);
-          }
-          const allList = Array.isArray(data.allFeedbacks) ? data.allFeedbacks : [];
-          if (allList.length > 0) {
-            handleFeedbackData(data, info.memberName, true);
-            showStatus("success", `💌 선생님의 피드백 ${allList.length}건을 불러왔어요!`);
-          } else {
-            handleFeedbackData(data, info.memberName, false);
-            showStatus("success", `✅ 동기화 완료! (누적 ${data.totalCount || 0}회 / 아직 등록된 메시지가 없습니다)`);
-          }
-        }
-      } catch (e) {
-        showStatus("error", "❌ 메시지 확인 중 오류가 발생했습니다.");
-      }
-    }
-
-    // 구간별 보간 계산으로 배가 5, 10, 15, 20, 30, 40 섬 정중앙에 정확히 도착하도록 렌더링
-    function renderVoyageMap(count) {
-      document.getElementById("dispUploadCount").textContent = count;
-
-      const pct = Math.min((count / MAX_GOAL) * 100, 100);
-      document.getElementById("progressBarFill").style.width = `${pct}%`;
-
-      const rankEl = document.getElementById("voyageRankBadge");
-      const nextEl = document.getElementById("dispNextGoal");
-
-      if (count >= 40) {
-        rankEl.textContent = "👑 전설의 보물섬 마스터";
-        nextEl.textContent = `40회 완주 달성! (+${count - 40}회 추가 항해 중)`;
-      } else if (count >= 30) {
-        rankEl.textContent = "🗼 별빛 등대 항해사";
-        nextEl.textContent = `보물섬(40회)까지 ${40 - count}회 남음!`;
-      } else if (count >= 20) {
-        rankEl.textContent = "🏰 요새 정복 탐험가";
-        nextEl.textContent = `등대섬(30회)까지 ${30 - count}회 남음!`;
-      } else if (count >= 15) {
-        rankEl.textContent = "⚡ 번개 해협 돌파자";
-        nextEl.textContent = `요새섬(20회)까지 ${20 - count}회 남음!`;
-      } else if (count >= 10) {
-        rankEl.textContent = "🌋 정글 루틴 개척자";
-        nextEl.textContent = `번개섬(15회)까지 ${15 - count}회 남음!`;
-      } else if (count >= 5) {
-        rankEl.textContent = "🏝️ 산호초 탐험대원";
-        nextEl.textContent = `정글섬(10회)까지 ${10 - count}회 남음!`;
-      } else {
-        rankEl.textContent = "🌱 루키 항해사";
-        nextEl.textContent = `산호섬(5회)까지 ${5 - count}회 남음!`;
-      }
-
-      // 5, 10, 15, 20, 30, 40 거점 섬 황금색 활성화
-      [5, 10, 15, 20, 30, 40].forEach(m => {
-        const circle = document.querySelector(`#node-${m} circle`);
-        if (circle) {
-          circle.setAttribute("fill", count >= m ? "#F59E0B" : "#CBD5E1");
-        }
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const updatedRows = markFeedbacksAsReadInGColumn(ss, centerName, memberId);
+      updateAllDashboards(ss);
+      return createJsonResponse({
+        status: "success",
+        deploymentId: DEPLOYMENT_ID,
+        updatedRows: updatedRows,
+        message: "G열에 메시지 확인이 기록되었습니다."
       });
+    }
 
-      // 구간별 배 좌표 및 황금 항로 길이 계산
-      let boatX = WAYPOINTS[0].x;
-      let boatY = WAYPOINTS[0].y;
-      let completedSegLen = 0;
-      let totalSegLen = 0;
+    // [분기 2] 회원이 스터디 플래너 사진을 업로드할 때 -> 무조건 새 행(Row) 추가
+    const grade = String(data.grade || "").trim();
+    const memberName = String(data.memberName || "").trim();
+    const imageBase64 = data.imageBase64;
 
-      for (let i = 0; i < WAYPOINTS.length - 1; i++) {
-        const p1 = WAYPOINTS[i];
-        const p2 = WAYPOINTS[i + 1];
-        const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-        totalSegLen += segLen;
+    if (!centerName || !grade || !memberId || !memberName || !imageBase64) {
+      return createJsonResponse({ status: "error", message: "필수 회원 정보 또는 사진이 누락되었습니다." });
+    }
 
-        if (count >= p2.count) {
-          completedSegLen += segLen;
-          boatX = p2.x;
-          boatY = p2.y;
-        } else if (count > p1.count) {
-          const t = (count - p1.count) / (p2.count - p1.count);
-          completedSegLen += segLen * t;
-          boatX = p1.x + (p2.x - p1.x) * t;
-          boatY = p1.y + (p2.y - p1.y) * t;
+    const now = new Date();
+    const displayDate = Utilities.formatDate(now, "Asia/Seoul", "MM/dd HH:mm");
+    const fileTimestamp = Utilities.formatDate(now, "Asia/Seoul", "yyyyMMdd_HHmmss");
+
+    // 1. 구글 드라이브 센터별 하위 폴더 자동 생성 및 사진 저장
+    const rootFolder = DriveApp.getFolderById(ROOT_FOLDER_ID);
+    const centerFolder = getOrCreateSubFolder(rootFolder, centerName);
+
+    const base64Body = imageBase64.includes(",") ? imageBase64.split(",")[1] : imageBase64;
+    const decodedBytes = Utilities.base64Decode(base64Body);
+    const fileName = `${centerName}_${grade}_${memberName}_${memberId}_${fileTimestamp}.jpg`;
+    const blob = Utilities.newBlob(decodedBytes, "image/jpeg", fileName);
+
+    const savedFile = centerFolder.createFile(blob);
+    savedFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const fileUrl = savedFile.getUrl();
+
+    // 2. 센터 시트 조회 (없으면 A~G열 헤더로 신규 생성)
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(centerName);
+    if (!sheet) {
+      sheet = ss.insertSheet(centerName);
+      setupCenterSheetHeader(sheet);
+    } else {
+      ensureV4Headers(sheet);
+    }
+
+    // 3. 기존 행에서 해당 회원이 몇 번 올렸는지 카운트 -> 누적회차 산출
+    const lastRow = sheet.getLastRow();
+    let prevCount = 0;
+    if (lastRow >= 2) {
+      const ids = sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+      for (let i = 0; i < ids.length; i++) {
+        if (String(ids[i][0]).trim() === memberId) {
+          prevCount++;
         }
       }
-
-      const progressPath = document.getElementById("progressRoutePath");
-      progressPath.style.strokeDasharray = `${completedSegLen} ${totalSegLen + 20}`;
-
-      const boatMarker = document.getElementById("myBoatMarker");
-      boatMarker.setAttribute("transform", `translate(${boatX}, ${boatY})`);
     }
+    const newCount = prevCount + 1;
+    const newRow = lastRow + 1;
 
-    function saveMemberInfoOnly() {
-      const branch = document.getElementById("branchSelect").value.trim();
-      const centerName = document.getElementById("centerSelect").value.trim();
-      const grade = document.getElementById("gradeSelect").value.trim();
-      const memberId = document.getElementById("memberIdInput").value.trim();
-      const memberName = document.getElementById("memberNameInput").value.trim();
+    // 4. 새 행(Row)에 기록 (기존 행 절대 덮어쓰지 않음)
+    sheet.getRange(newRow, 1).setNumberFormat("@").setValue(memberId).setHorizontalAlignment("center");
+    sheet.getRange(newRow, 2).setValue(grade).setHorizontalAlignment("center");
+    sheet.getRange(newRow, 3).setValue(memberName).setHorizontalAlignment("center");
+    sheet.getRange(newRow, 4).setValue(newCount).setNumberFormat('0"회"').setFontWeight("bold").setFontColor("#1D4ED8").setHorizontalAlignment("center");
 
-      if (!branch || !centerName) return alert("소속 지점과 러닝센터를 선택해 주세요.");
-      if (!grade) return alert("학년을 선택해 주세요.");
-      if (!memberId) return alert("회원번호를 입력해 주세요.");
-      if (!memberName) return alert("회원 이름을 입력해 주세요.");
+    // E열: 업로드 사진
+    sheet.getRange(newRow, 5)
+         .setFormula(`=HYPERLINK("${fileUrl}", "📸 ${displayDate}")`)
+         .setHorizontalAlignment("center")
+         .setBackground("#EFF6FF")
+         .setFontColor("#1E40AF")
+         .setFontWeight("bold");
 
-      const memberInfo = { branch, centerName, grade, memberId, memberName };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(memberInfo));
+    // F열: 칭찬문구 & 피드백
+    sheet.getRange(newRow, 6)
+         .setValue("")
+         .setBackground("#FEFCE8")
+         .setFontColor("#713F12")
+         .setWrap(true);
 
-      loadSavedMember();
-      showStatus("success", "💾 내 정보가 저장되었고, 항해 기록과 메시지를 불러왔습니다!");
+    // G열: 메시지 확인
+    sheet.getRange(newRow, 7)
+         .setValue("")
+         .setHorizontalAlignment("center");
+
+    SpreadsheetApp.flush();
+
+    // 5. 센터별 대시보드 & 회원별 누적현황 대시보드 실시간 갱신
+    updateAllDashboards(ss);
+
+    // 6. 최신 회원 집계 정보 반환
+    const updatedInfo = getMemberAggregateInfo(ss, centerName, memberId);
+
+    return createJsonResponse({
+      status: "success",
+      deploymentId: DEPLOYMENT_ID,
+      message: `${centerName} ${memberName} 회원 ${newCount}회차 인증 완료!`,
+      fileUrl: fileUrl,
+      totalCount: updatedInfo.totalCount,
+      unreadFeedbacks: updatedInfo.unreadFeedbacks,
+      latestFeedback: updatedInfo.latestFeedback,
+      allFeedbacks: updatedInfo.allFeedbacks
+    });
+
+  } catch (err) {
+    return createJsonResponse({
+      status: "error",
+      message: "서버 처리 중 오류: " + err.message
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * [자동 트리거] 선생님이 F열에 칭찬문구 & 피드백 작성 시 G열을 '⏳ 전달대기'로 표시
+ */
+function onEdit(e) {
+  if (!e || !e.range) return;
+  const sheet = e.range.getSheet();
+  const name = sheet.getName();
+  if (name === CENTER_DASHBOARD_NAME || name === MEMBER_DASHBOARD_NAME || name === "시트1") return;
+
+  if (e.range.getColumn() === 6 && e.range.getRow() >= 2) {
+    const val = String(e.range.getDisplayValue()).trim();
+    const gCell = sheet.getRange(e.range.getRow(), 7);
+    if (val) {
+      e.range.setBackground("#FEF08A").setFontColor("#713F12");
+      gCell.setValue("⏳ 전달대기")
+           .setBackground("#FEF3C7")
+           .setFontColor("#B45309")
+           .setFontWeight("bold")
+           .setHorizontalAlignment("center");
+    } else {
+      e.range.setBackground("#FEFCE8");
+      gCell.setValue("").setBackground("#FFFFFF");
     }
+  }
+}
 
-    function enableEditMode() {
-      document.getElementById("savedInfoCard").classList.add("hidden");
-      document.getElementById("memberFormArea").classList.remove("hidden");
-      document.getElementById("statusBox").style.display = "none";
-    }
+function getMemberAggregateInfo(ss, centerName, memberId) {
+  const sheet = ss.getSheetByName(centerName);
+  if (!sheet) {
+    return { totalCount: 0, unreadFeedbacks: [], latestFeedback: null, allFeedbacks: [] };
+  }
 
-    function handleImageSelect(event) {
-      const file = event.target.files[0];
-      if (!file) return;
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    return { totalCount: 0, unreadFeedbacks: [], latestFeedback: null, allFeedbacks: [] };
+  }
 
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement("canvas");
-          const MAX_WIDTH = 1000;
-          let width = img.width;
-          let height = img.height;
+  const data = sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues();
+  let totalCount = 0;
+  const unreadFeedbacks = [];
+  const allFeedbacks = [];
 
-          if (width > MAX_WIDTH) {
-            height = Math.round((height * MAX_WIDTH) / width);
-            width = MAX_WIDTH;
-          }
+  for (let i = 0; i < data.length; i++) {
+    const rowId = String(data[i][0]).trim();
+    if (rowId === memberId) {
+      totalCount++;
+      const rowNum = i + 2;
+      const uploadDate = String(data[i][4] || "").replace("📸", "").trim();
+      const feedbackText = String(data[i][5] || "").trim(); // F열
+      const readStatus = String(data[i][6] || "").trim();   // G열
 
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
-
-          compressedBase64 = canvas.toDataURL("image/jpeg", 0.75);
-          document.getElementById("previewImg").src = compressedBase64;
-          document.getElementById("previewWrap").style.display = "block";
+      if (feedbackText !== "") {
+        const isRead = readStatus.includes("확인완료");
+        const item = {
+          row: rowNum,
+          order: totalCount,
+          date: uploadDate,
+          msg: feedbackText,
+          isRead: isRead,
+          readStatus: readStatus
         };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function showStatus(type, msg) {
-      const box = document.getElementById("statusBox");
-      box.className = "status-toast status-" + type;
-      box.textContent = msg;
-      box.style.display = "block";
-    }
-
-    async function submitPlanner() {
-      const branch = document.getElementById("branchSelect").value.trim();
-      const centerName = document.getElementById("centerSelect").value.trim();
-      const grade = document.getElementById("gradeSelect").value.trim();
-      const memberId = document.getElementById("memberIdInput").value.trim();
-      const memberName = document.getElementById("memberNameInput").value.trim();
-
-      if (!branch || !centerName) return alert("소속 지점과 러닝센터를 선택해 주세요.");
-      if (!grade) return alert("학년을 선택해 주세요.");
-      if (!memberId) return alert("회원번호를 입력해 주세요.");
-      if (!memberName) return alert("회원 이름을 입력해 주세요.");
-      if (!compressedBase64) return alert("스터디 플래너 사진을 먼저 선택하거나 촬영해 주세요.");
-
-      const memberInfo = { branch, centerName, grade, memberId, memberName };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(memberInfo));
-
-      const btn = document.getElementById("submitBtn");
-      btn.disabled = true;
-      showStatus("loading", "⏳ 인증샷 전송 및 탐험선 전진 중...");
-
-      try {
-        const response = await fetch(GAS_WEB_APP_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            ...memberInfo,
-            imageBase64: compressedBase64
-          })
-        });
-
-        const result = await response.json();
-        if (result.status === "success") {
-          const newCount = typeof result.totalCount === "number"
-            ? result.totalCount
-            : (Number(localStorage.getItem(COUNT_CACHE_KEY)) || 0) + 1;
-
-          localStorage.setItem(COUNT_CACHE_KEY, newCount);
-          renderVoyageMap(newCount);
-
-          handleFeedbackData(result, memberName, false);
-
-          showStatus("success", `⛵ ${result.message} (누적 ${newCount}회 항해 완료!)`);
-          compressedBase64 = "";
-          document.getElementById("photoInput").value = "";
-          document.getElementById("previewWrap").style.display = "none";
-          loadSavedMember();
-        } else {
-          showStatus("error", "❌ 업로드 실패: " + result.message);
+        allFeedbacks.push(item);
+        if (!isRead) {
+          unreadFeedbacks.push(item);
         }
-      } catch (err) {
-        showStatus("error", "❌ 네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
-      } finally {
-        btn.disabled = false;
       }
     }
-  </script>
-</body>
-</html>
+  }
+
+  const latestFeedback = allFeedbacks.length > 0 ? allFeedbacks[allFeedbacks.length - 1] : null;
+  return {
+    totalCount: totalCount,
+    unreadFeedbacks: unreadFeedbacks,
+    latestFeedback: latestFeedback,
+    allFeedbacks: allFeedbacks.reverse()
+  };
+}
+
+function markFeedbacksAsReadInGColumn(ss, centerName, memberId) {
+  const sheet = ss.getSheetByName(centerName);
+  if (!sheet) return 0;
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return 0;
+
+  const data = sheet.getRange(2, 1, lastRow - 1, 7).getDisplayValues();
+  const nowStr = Utilities.formatDate(new Date(), "Asia/Seoul", "MM/dd HH:mm");
+  let count = 0;
+
+  for (let i = 0; i < data.length; i++) {
+    const rowId = String(data[i][0]).trim();
+    const feedbackText = String(data[i][5] || "").trim(); // F열
+    const readStatus = String(data[i][6] || "").trim();   // G열
+
+    if (rowId === memberId && feedbackText !== "" && !readStatus.includes("확인완료")) {
+      const targetRow = i + 2;
+      sheet.getRange(targetRow, 6).setBackground("#ECFDF5").setFontColor("#065F46");
+      sheet.getRange(targetRow, 7)
+           .setValue(`✅ 확인완료 (${nowStr})`)
+           .setBackground("#DCFCE7")
+           .setFontColor("#166534")
+           .setFontWeight("bold")
+           .setHorizontalAlignment("center");
+      count++;
+    }
+  }
+  return count;
+}
+
+function setupCenterSheetHeader(sheet) {
+  const headers = [
+    "회원번호",
+    "학년",
+    "회원이름",
+    "누적회차",
+    "📸 업로드 사진",
+    "💌 칭찬문구 & 피드백",
+    "✅ 메시지 확인"
+  ];
+  sheet.getRange(1, 1, 1, headers.length)
+       .setValues([headers])
+       .setBackground("#0F172A")
+       .setFontColor("#FFFFFF")
+       .setFontWeight("bold")
+       .setHorizontalAlignment("center");
+  sheet.setRowHeight(1, 30);
+  sheet.setFrozenRows(1);
+  sheet.setColumnWidth(1, 95);
+  sheet.setColumnWidth(2, 65);
+  sheet.setColumnWidth(3, 85);
+  sheet.setColumnWidth(4, 75);
+  sheet.setColumnWidth(5, 130);
+  sheet.setColumnWidth(6, 260);
+  sheet.setColumnWidth(7, 145);
+}
+
+function ensureV4Headers(sheet) {
+  const fHeader = String(sheet.getRange(1, 6).getDisplayValue()).trim();
+  const gHeader = String(sheet.getRange(1, 7).getDisplayValue()).trim();
+  if (!fHeader || !gHeader) {
+    setupCenterSheetHeader(sheet);
+  }
+}
+
+function getOrCreateSubFolder(parentFolder, folderName) {
+  const folders = parentFolder.getFoldersByName(folderName);
+  if (folders.hasNext()) return folders.next();
+  const newFolder = parentFolder.createFolder(folderName);
+  newFolder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return newFolder;
+}
+
+function updateAllDashboards(ss) {
+  const sheets = ss.getSheets();
+  const centerRows = [];
+  const memberRows = [];
+
+  let grandMembers = 0;
+  let grandUploads = 0;
+  let activeCenters = 0;
+
+  sheets.forEach(s => {
+    const sheetName = s.getName();
+    if (sheetName === CENTER_DASHBOARD_NAME || sheetName === MEMBER_DASHBOARD_NAME || sheetName === "시트1" || sheetName === "📊전체현황_요약") {
+      return;
+    }
+
+    const lastRow = s.getLastRow();
+    if (lastRow < 2) return;
+
+    const data = s.getRange(2, 1, lastRow - 1, 7).getDisplayValues();
+    const memberMap = {};
+
+    data.forEach(row => {
+      const mId = String(row[0]).trim();
+      if (!mId) return;
+      const grade = String(row[1]).trim();
+      const mName = String(row[2]).trim();
+      const photoDate = String(row[4] || "").replace("📸", "").trim();
+      const fbMsg = String(row[5] || "").trim();
+      const readStatus = String(row[6] || "").trim();
+
+      if (!memberMap[mId]) {
+        memberMap[mId] = {
+          centerName: sheetName,
+          memberId: mId,
+          grade: grade,
+          memberName: mName,
+          count: 0,
+          lastDate: photoDate,
+          feedbackCount: 0,
+          unreadCount: 0
+        };
+      }
+      memberMap[mId].grade = grade;
+      memberMap[mId].memberName = mName;
+      memberMap[mId].count += 1;
+      memberMap[mId].lastDate = photoDate;
+      if (fbMsg !== "") {
+        memberMap[mId].feedbackCount += 1;
+        if (!readStatus.includes("확인완료")) {
+          memberMap[mId].unreadCount += 1;
+        }
+      }
+    });
+
+    const membersInCenter = Object.values(memberMap);
+    if (membersInCenter.length === 0) return;
+
+    let centerTotalUploads = 0;
+    let topMember = null;
+
+    membersInCenter.forEach(m => {
+      centerTotalUploads += m.count;
+      if (!topMember || m.count > topMember.count) {
+        topMember = m;
+      }
+      const fbSummary = m.feedbackCount === 0
+        ? "-"
+        : (m.unreadCount > 0 ? `⏳ 미확인 ${m.unreadCount}건 (총 ${m.feedbackCount}건)` : `✅ 전체 확인완료 (${m.feedbackCount}건)`);
+
+      memberRows.push([
+        0,
+        m.centerName,
+        m.memberId,
+        m.grade,
+        m.memberName,
+        m.count,
+        m.lastDate,
+        fbSummary
+      ]);
+    });
+
+    activeCenters += 1;
+    grandMembers += membersInCenter.length;
+    grandUploads += centerTotalUploads;
+
+    const branchName = sheetName.includes("_") ? sheetName.split("_")[0] : "-";
+    const avg = Number((centerTotalUploads / membersInCenter.length).toFixed(1));
+    const topStr = topMember ? `${topMember.memberName} (${topMember.grade} · ${topMember.count}회)` : "-";
+
+    centerRows.push([0, branchName, sheetName, membersInCenter.length, centerTotalUploads, avg, topStr]);
+  });
+
+  const nowStr = Utilities.formatDate(new Date(), "Asia/Seoul", "MM/dd HH:mm");
+
+  // 1. 📊센터별_대시보드
+  let cSheet = ss.getSheetByName(CENTER_DASHBOARD_NAME);
+  if (!cSheet) cSheet = ss.insertSheet(CENTER_DASHBOARD_NAME, 0);
+  cSheet.clear();
+
+  cSheet.getRange(1, 1, 1, 7).merge()
+        .setValue(`📊 경기본부 센터별 대시보드 (갱신: ${nowStr} | 참여센터: ${activeCenters}개소 | 참여회원: ${grandMembers}명 | 총 업로드: ${grandUploads}건)`)
+        .setBackground("#0F172A").setFontColor("#FDE047").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("left");
+  cSheet.setRowHeight(1, 34);
+
+  const cHeaders = ["순위", "소속 지점", "지점_센터명", "참여 회원수(명)", "총 누적 업로드", "인당 평균(회)", "센터 최다 인증 회원"];
+  cSheet.getRange(2, 1, 1, 7).setValues([cHeaders])
+        .setBackground("#1E3A8A").setFontColor("#FFFFFF").setFontWeight("bold").setHorizontalAlignment("center");
+  cSheet.setRowHeight(2, 28);
+  cSheet.setFrozenRows(2);
+
+  if (centerRows.length > 0) {
+    centerRows.sort((a, b) => b[4] - a[4]);
+    centerRows.forEach((r, idx) => { r[0] = idx + 1; });
+    cSheet.getRange(3, 1, centerRows.length, 7).setValues(centerRows).setHorizontalAlignment("center");
+    cSheet.getRange(3, 1, Math.min(3, centerRows.length), 7).setBackground("#EFF6FF").setFontWeight("bold");
+  }
+  cSheet.setColumnWidths(1, 7, 130);
+  cSheet.setColumnWidth(1, 55);
+  cSheet.setColumnWidth(3, 160);
+  cSheet.setColumnWidth(7, 200);
+
+  // 2. 🏆회원별_누적현황
+  let mSheet = ss.getSheetByName(MEMBER_DASHBOARD_NAME);
+  if (!mSheet) mSheet = ss.insertSheet(MEMBER_DASHBOARD_NAME, 1);
+  mSheet.clear();
+
+  mSheet.getRange(1, 1, 1, 8).merge()
+        .setValue(`🏆 본부 전체 회원별 누적 업로드 랭킹 (갱신: ${nowStr} | 총 ${grandMembers}명 참여 | 포상 대상자 실시간 확인)`)
+        .setBackground("#1E1B4B").setFontColor("#FDE047").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("left");
+  mSheet.setRowHeight(1, 34);
+
+  const mHeaders = ["순위", "지점_센터명", "회원번호", "학년", "회원이름", "누적 업로드 수", "최근 업로드 일시", "피드백 확인상태"];
+  mSheet.getRange(2, 1, 1, 8).setValues([mHeaders])
+        .setBackground("#4338CA").setFontColor("#FFFFFF").setFontWeight("bold").setHorizontalAlignment("center");
+  mSheet.setRowHeight(2, 28);
+  mSheet.setFrozenRows(2);
+
+  if (memberRows.length > 0) {
+    memberRows.sort((a, b) => b[5] - a[5]);
+    memberRows.forEach((r, idx) => { r[0] = idx + 1; });
+    mSheet.getRange(3, 1, memberRows.length, 8).setValues(memberRows).setHorizontalAlignment("center");
+    mSheet.getRange(3, 3, memberRows.length, 1).setNumberFormat("@");
+    mSheet.getRange(3, 6, memberRows.length, 1).setNumberFormat('0"회"').setFontWeight("bold").setFontColor("#1D4ED8");
+    mSheet.getRange(3, 1, Math.min(10, memberRows.length), 8).setBackground("#F5F3FF");
+  }
+  mSheet.setColumnWidth(1, 55);
+  mSheet.setColumnWidth(2, 155);
+  mSheet.setColumnWidth(3, 95);
+  mSheet.setColumnWidth(4, 65);
+  mSheet.setColumnWidth(5, 90);
+  mSheet.setColumnWidth(6, 115);
+  mSheet.setColumnWidth(7, 130);
+  mSheet.setColumnWidth(8, 175);
+}
+
+function createJsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
