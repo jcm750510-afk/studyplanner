@@ -3,120 +3,625 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>스터디 플래너 인증샷 업로드</title>
+  <title>스터디 플래너 항해 퀘스트 🚀</title>
   <style>
     :root {
-      --primary: #2563EB;
-      --primary-dark: #1D4ED8;
-      --bg: #F1F5F9;
-      --card: #FFFFFF;
+      --primary: #4F46E5;
+      --primary-light: #EEF2FF;
+      --accent: #06B6D4;
+      --gold: #F59E0B;
+      --bg: #0F172A;
+      --surface: #FFFFFF;
       --text: #0F172A;
       --muted: #64748B;
-      --border: #CBD5E1;
-      --success: #16A34A;
+      --border: #E2E8F0;
+      --success: #10B981;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    }
     body {
-      margin: 0; padding: 16px;
-      background: var(--bg); color: var(--text);
-      display: flex; justify-content: center; align-items: flex-start;
+      margin: 0;
+      padding: 12px;
+      background: linear-gradient(160deg, #0F172A 0%, #1E1B4B 50%, #0F172A 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
       min-height: 100vh;
     }
-    .container {
-      width: 100%; max-width: 440px;
-      background: var(--card); border-radius: 20px;
-      padding: 24px 20px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-radius: 26px;
+      padding: 20px 16px 26px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
     }
-    .badge {
-      display: inline-block; background: #DBEAFE; color: var(--primary-dark);
-      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-      margin-bottom: 8px;
-    }
-    h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -0.5px; }
-    p.sub { font-size: 13.5px; color: var(--muted); margin: 0 0 20px; line-height: 1.45; }
 
-    .saved-card {
-      background: #EFF6FF; border: 1.5px solid #BFDBFE;
-      border-radius: 14px; padding: 14px 16px; margin-bottom: 18px;
-      display: flex; justify-content: space-between; align-items: center;
+    /* 상단 헤더 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
     }
-    .saved-info strong { display: block; font-size: 15px; color: #1E3A8A; margin-bottom: 3px; }
-    .saved-info span { font-size: 13px; color: #3B82F6; font-weight: 600; }
-    .btn-edit {
-      background: #FFFFFF; border: 1px solid #93C5FD; color: var(--primary-dark);
-      font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    .quest-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(90deg, #4F46E5, #7C3AED);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 999px;
+      letter-spacing: -0.2px;
+    }
+    .live-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #059669;
+      background: #ECFDF5;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    .live-dot::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10B981;
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.3); }
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 900;
+      margin: 4px 0 3px;
+      letter-spacing: -0.6px;
+      color: #0F172A;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 14px;
+      line-height: 1.4;
+    }
+
+    /* ================== 40회 대항해 퀘스트 카드 ================== */
+    .voyage-card {
+      background: linear-gradient(180deg, #0369A1 0%, #075985 60%, #0C4A6E 100%);
+      border-radius: 20px;
+      padding: 14px 13px;
+      margin-bottom: 14px;
+      color: #FFFFFF;
+      box-shadow: 0 10px 22px rgba(3, 105, 161, 0.32);
+      border: 1.5px solid rgba(125, 211, 252, 0.35);
+    }
+    .voyage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 6px;
+    }
+    .voyage-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .rank-chip {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      color: #FDE047;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
       white-space: nowrap;
     }
-    .btn-save-info {
-      width: 100%; padding: 12px; margin-top: 4px;
-      background: #0F172A; color: #FFFFFF; border: none; border-radius: 12px;
-      font-size: 14.5px; font-weight: 700; cursor: pointer;
-      display: flex; justify-content: center; align-items: center; gap: 6px;
-    }
-    .btn-save-info:active { background: #1E293B; }
 
-    .form-group { margin-bottom: 14px; }
-    label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+    .map-frame {
+      background: linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 100%);
+      border-radius: 15px;
+      padding: 6px;
+      border: 2px solid #38BDF8;
+      position: relative;
+    }
+    .map-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    @keyframes floatShip {
+      0%, 100% { transform: translateY(0px) rotate(-3deg); }
+      50% { transform: translateY(-4px) rotate(3deg); }
+    }
+    .ship-float {
+      animation: floatShip 2.2s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    /* 진행률 바 & 하단 스탯 */
+    .progress-wrap {
+      margin-top: 10px;
+    }
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 5px;
+      font-size: 12.5px;
+    }
+    .count-highlight {
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+    .count-highlight span {
+      font-size: 18px;
+      color: #FDE047;
+      font-weight: 900;
+    }
+    .next-goal-text {
+      color: #BAE6FD;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 9px;
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #FBBF24, #F59E0B, #FEF08A);
+      border-radius: 999px;
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ================== 선생님 칭찬 & 피드백 배너 ================== */
+    .feedback-banner {
+      background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+      border: 2px solid #F59E0B;
+      border-radius: 15px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.15);
+    }
+    .feedback-banner:active {
+      transform: scale(0.99);
+    }
+    .fb-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .fb-icon {
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .fb-text-wrap {
+      min-width: 0;
+    }
+    .fb-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #B45309;
+      margin-bottom: 2px;
+    }
+    .fb-preview {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #78350F;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fb-btn {
+      background: #F59E0B;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 11px;
+      border-radius: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ================== 회원 프로필 카드 & 입력 폼 ================== */
+    .profile-card {
+      background: var(--primary-light);
+      border: 1.5px solid #C7D2FE;
+      border-radius: 16px;
+      padding: 13px 14px;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .profile-info strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      color: #1E1B4B;
+      margin-bottom: 3px;
+    }
+    .profile-info span {
+      font-size: 13px;
+      color: #4338CA;
+      font-weight: 700;
+    }
+    .btn-edit {
+      background: #FFFFFF;
+      border: 1.5px solid #A5B4FC;
+      color: #3730A3;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 7px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .form-box {
+      background: #F8FAFC;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 15px;
+    }
+    .form-group {
+      margin-bottom: 11px;
+    }
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 800;
+      margin-bottom: 5px;
+      color: #334155;
+    }
     select, input[type="text"] {
-      width: 100%; padding: 12px 14px; font-size: 15px;
-      border: 1.5px solid var(--border); border-radius: 12px;
-      background: #fff; color: var(--text); outline: none;
+      width: 100%;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 12px;
+      background: #FFFFFF;
+      color: var(--text);
+      outline: none;
     }
-    select:focus, input[type="text"]:focus { border-color: var(--primary); }
-
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-    .upload-box {
-      border: 2px dashed #94A3B8; border-radius: 16px;
-      padding: 24px 16px; text-align: center; background: #F8FAFC;
-      cursor: pointer; transition: 0.2s; margin-top: 8px;
+    select:focus, input[type="text"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
     }
-    .upload-box:active { background: #EFF6FF; border-color: var(--primary); }
-    .upload-icon { font-size: 36px; margin-bottom: 8px; }
-    .upload-title { font-size: 15px; font-weight: 700; color: var(--text); }
-    .upload-desc { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .btn-save-info {
+      width: 100%;
+      padding: 13px;
+      margin-top: 4px;
+      background: #1E293B;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-save-info:active {
+      background: #0F172A;
+    }
 
-    #previewWrap { margin-top: 14px; display: none; text-align: center; }
+    /* ================== 사진 업로드 영역 ================== */
+    .upload-zone {
+      border: 2.5px dashed #818CF8;
+      border-radius: 18px;
+      padding: 22px 14px;
+      text-align: center;
+      background: #F5F3FF;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .upload-zone:active {
+      background: #EDE9FE;
+      transform: scale(0.99);
+    }
+    .upload-emoji {
+      font-size: 36px;
+      margin-bottom: 6px;
+    }
+    .upload-main {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #1E1B4B;
+    }
+    .upload-sub {
+      font-size: 12.5px;
+      color: #6366F1;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    #previewWrap {
+      margin-top: 12px;
+      display: none;
+      text-align: center;
+    }
     #previewImg {
-      width: 100%; max-height: 280px; object-fit: contain;
-      border-radius: 12px; border: 1px solid var(--border);
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      border-radius: 14px;
+      border: 2px solid #C7D2FE;
+      background: #F8FAFC;
     }
 
     .btn-submit {
-      width: 100%; padding: 15px; margin-top: 18px;
-      background: var(--primary); color: #fff; border: none; border-radius: 14px;
-      font-size: 16px; font-weight: 700; cursor: pointer;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      width: 100%;
+      padding: 16px;
+      margin-top: 16px;
+      background: linear-gradient(90deg, #4F46E5, #2563EB);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 15px;
+      font-size: 16.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
+      letter-spacing: -0.3px;
     }
-    .btn-submit:disabled { background: #94A3B8; box-shadow: none; cursor: not-allowed; }
+    .btn-submit:active {
+      transform: translateY(1px);
+    }
+    .btn-submit:disabled {
+      background: #94A3B8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
 
-    .status-msg {
-      margin-top: 14px; padding: 12px; border-radius: 12px;
-      font-size: 14px; font-weight: 600; text-align: center; display: none;
+    .status-toast {
+      margin-top: 13px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: center;
+      display: none;
+      line-height: 1.4;
     }
     .status-loading { background: #FEF3C7; color: #92400E; }
     .status-success { background: #DCFCE7; color: #166534; }
     .status-error { background: #FEE2E2; color: #991B1B; }
     .hidden { display: none !important; }
+
+    /* ================== 칭찬 & 피드백 팝업 모달 ================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 9999;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes bounceIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 365px;
+      background: #FFFFFF;
+      border-radius: 26px;
+      padding: 26px 20px 22px;
+      text-align: center;
+      border: 3px solid #FBBF24;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+      animation: bounceIn 0.32s ease;
+    }
+    .modal-icon {
+      font-size: 48px;
+      margin-bottom: 6px;
+    }
+    .modal-tag {
+      display: inline-block;
+      background: #FEF3C7;
+      color: #B45309;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .modal-heading {
+      font-size: 19px;
+      font-weight: 900;
+      color: #0F172A;
+      margin: 0 0 12px;
+      letter-spacing: -0.4px;
+    }
+    .modal-message {
+      background: #F8FAFC;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 16px 14px;
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.55;
+      color: #1E293B;
+      white-space: pre-wrap;
+      word-break: keep-all;
+      margin-bottom: 18px;
+    }
+    .modal-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(90deg, #4F46E5, #2563EB);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 14px;
+      font-size: 15.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <span class="badge">경기본부 러닝센터 스터디 플래너</span>
-    <h1>오늘의 플래너 인증하기</h1>
-    <p class="sub">최초 1회만 회원 정보를 입력하면 스마트폰에 자동 저장되어, 다음부터는 사진만 바로 올릴 수 있어요!</p>
+  <div class="app-shell">
+    <div class="top-bar">
+      <span class="quest-badge">🔥 STUDY PLANNER QUEST</span>
+      <span class="live-dot">실시간 동기화</span>
+    </div>
+    <h1>나의 학습 탐험 항해지도</h1>
+    <p class="subtitle">플래너 인증할 때마다 탐험선이 전진! 40회 완주 보물섬에 도전하세요.</p>
 
-    <!-- 저장된 회원 정보 카드 (재방문 시 표시) -->
-    <div id="savedInfoCard" class="saved-card hidden">
-      <div class="saved-info">
+    <!-- ⛵ 40회 항해 여정 지도 (5 -> 10 -> 15 -> 20 -> 30 -> 40) -->
+    <div class="voyage-card">
+      <div class="voyage-top">
+        <div class="voyage-title">🧭 대항해 퀘스트 (목표 40회)</div>
+        <div class="rank-chip" id="voyageRankBadge">🌱 루키 항해사</div>
+      </div>
+
+      <div class="map-frame">
+        <svg id="voyageSvg" class="map-svg" viewBox="0 0 360 215" xmlns="http://www.w3.org/2000/svg">
+          <!-- 바다 물결 & 구름 포인트 -->
+          <path d="M18 28 Q32 22 46 28 T74 28" fill="none" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/>
+          <path d="M275 24 Q289 18 303 24 T331 24" fill="none" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/>
+          <path d="M155 198 Q170 192 185 198 T215 198" fill="none" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/>
+
+          <!-- 전체 예정 항로 (0 -> 5 -> 10 -> 15 -> 20 -> 30 -> 40 정확한 경유 경로) -->
+          <path id="baseRoutePath"
+                d="M 34 168 L 86 115 L 140 162 L 194 98 L 248 152 L 296 86 L 328 135"
+                fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-dasharray="6,6" stroke-linejoin="round" stroke-linecap="round" />
+
+          <!-- 완료된 황금 항로 -->
+          <path id="progressRoutePath"
+                d="M 34 168 L 86 115 L 140 162 L 194 98 L 248 152 L 296 86 L 328 135"
+                fill="none" stroke="#F59E0B" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" />
+
+          <!-- 0회: 출발항 -->
+          <g id="node-0">
+            <circle cx="34" cy="168" r="13" fill="#10B981" stroke="#FFFFFF" stroke-width="2.5"/>
+            <text x="34" y="172" text-anchor="middle" font-size="11">⚓</text>
+            <text x="34" y="192" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">출발(0)</text>
+          </g>
+
+          <!-- 5회: 스타트 섬 -->
+          <g id="node-5">
+            <circle cx="86" cy="115" r="14" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="2.5"/>
+            <text x="86" y="120" text-anchor="middle" font-size="12">🏝️</text>
+            <text x="86" y="95" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">산호섬(5)</text>
+          </g>
+
+          <!-- 10회: 루틴 정글 -->
+          <g id="node-10">
+            <circle cx="140" cy="162" r="14" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="2.5"/>
+            <text x="140" y="167" text-anchor="middle" font-size="12">🌋</text>
+            <text x="140" y="187" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">정글섬(10)</text>
+          </g>
+
+          <!-- 15회: 번개 해협 -->
+          <g id="node-15">
+            <circle cx="194" cy="98" r="14" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="2.5"/>
+            <text x="194" y="103" text-anchor="middle" font-size="12">⚡</text>
+            <text x="194" y="78" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">번개섬(15)</text>
+          </g>
+
+          <!-- 20회: 하프 타임 요새 -->
+          <g id="node-20">
+            <circle cx="248" cy="152" r="15" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="2.5"/>
+            <text x="248" y="157" text-anchor="middle" font-size="12">🏰</text>
+            <text x="248" y="178" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">요새섬(20)</text>
+          </g>
+
+          <!-- 30회: 별빛 등대 -->
+          <g id="node-30">
+            <circle cx="296" cy="86" r="15" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="2.5"/>
+            <text x="296" y="91" text-anchor="middle" font-size="12">🗼</text>
+            <text x="296" y="65" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">등대섬(30)</text>
+          </g>
+
+          <!-- 40회: 전설의 보물섬 -->
+          <g id="node-40">
+            <circle cx="328" cy="135" r="17" fill="#CBD5E1" stroke="#FFFFFF" stroke-width="3"/>
+            <text x="328" y="141" text-anchor="middle" font-size="14">👑</text>
+            <text x="324" y="165" text-anchor="middle" font-size="10" font-weight="900" fill="#B45309">보물섬(40)</text>
+          </g>
+
+          <!-- 현재 내 탐험선 마커 -->
+          <g id="myBoatMarker" transform="translate(34, 168)">
+            <g class="ship-float">
+              <circle cx="0" cy="-21" r="15" fill="#EF4444" stroke="#FFFFFF" stroke-width="2.5"/>
+              <text x="0" y="-16" text-anchor="middle" font-size="15">⛵</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-labels">
+          <div class="count-highlight">누적 인증 <span id="dispUploadCount">0</span> / 40회</div>
+          <div class="next-goal-text" id="dispNextGoal">산호섬(5회)까지 5회 남음!</div>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 💌 선생님 칭찬 & 피드백 배너 -->
+    <div id="feedbackBanner" class="feedback-banner hidden" onclick="openFeedbackModal()">
+      <div class="fb-left">
+        <div class="fb-icon">💌</div>
+        <div class="fb-text-wrap">
+          <div class="fb-label">선생님 칭찬 & 피드백 도착!</div>
+          <div class="fb-preview" id="bannerPreviewText">터치해서 메시지를 확인하세요</div>
+        </div>
+      </div>
+      <div class="fb-btn">열어보기</div>
+    </div>
+
+    <!-- 저장된 회원 정보 프로필 카드 -->
+    <div id="savedInfoCard" class="profile-card hidden">
+      <div class="profile-info">
         <strong id="dispCenter">경기병점_Hi병점</strong>
-        <span id="dispMember">중1 · 김민준 (회원번호: 12345)</span>
+        <span id="dispMember">중1 · 김민준 (12345)</span>
       </div>
       <button type="button" class="btn-edit" onclick="enableEditMode()">정보수정</button>
     </div>
 
-    <!-- 회원 정보 입력 폼 (최초 접속 또는 정보수정 시 표시) -->
-    <div id="memberFormArea">
+    <!-- 회원 정보 입력 폼 -->
+    <div id="memberFormArea" class="form-box">
       <div class="row-2">
         <div class="form-group">
           <label for="branchSelect">1. 소속 지점</label>
@@ -125,7 +630,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="centerSelect">2. 러닝센터명</label>
+          <label for="centerSelect">2. 러닝센터</label>
           <select id="centerSelect">
             <option value="">센터 선택</option>
           </select>
@@ -149,175 +654,88 @@
         </div>
         <div class="form-group">
           <label for="memberIdInput">4. 회원번호</label>
-          <input type="text" id="memberIdInput" inputmode="numeric" placeholder="예: 123456" />
+          <input type="text" id="memberIdInput" inputmode="numeric" placeholder="숫자 입력" />
         </div>
       </div>
 
       <div class="form-group">
         <label for="memberNameInput">5. 회원 이름</label>
-        <input type="text" id="memberNameInput" placeholder="이름을 입력하세요" />
+        <input type="text" id="memberNameInput" placeholder="이름 입력" />
       </div>
 
-      <button type="button" class="btn-save-info" onclick="saveMemberInfoOnly()">💾 내 정보 기억하기 (저장)</button>
+      <button type="button" class="btn-save-info" onclick="saveMemberInfoOnly()">💾 내 정보 기억하기 & 항해 기록 불러오기</button>
     </div>
 
     <!-- 사진 촬영 / 선택 영역 -->
-    <div class="form-group">
-      <label>📸 스터디 플래너 사진 올리기</label>
-      <div class="upload-box" onclick="document.getElementById('photoInput').click()">
-        <div class="upload-icon">📷</div>
-        <div class="upload-title">터치하여 사진 촬영 또는 앨범 선택</div>
-        <div class="upload-desc">오늘 작성한 플래너 페이지가 잘 보이게 찍어주세요</div>
-      </div>
-      <input type="file" id="photoInput" accept="image/*" class="hidden" onchange="handleImageSelect(event)" />
+    <div class="upload-zone" onclick="document.getElementById('photoInput').click()">
+      <div class="upload-emoji">📸</div>
+      <div class="upload-main">여기를 눌러 플래너 사진 찍기 / 올리기</div>
+      <div class="upload-sub">오늘 작성한 계획표가 잘 보이게 찍어주세요!</div>
+    </div>
+    <input type="file" id="photoInput" accept="image/*" class="hidden" onchange="handleImageSelect(event)" />
 
-      <div id="previewWrap">
-        <img id="previewImg" alt="미리보기" />
-      </div>
+    <div id="previewWrap">
+      <img id="previewImg" alt="플래너 미리보기" />
     </div>
 
-    <button type="button" id="submitBtn" class="btn-submit" onclick="submitPlanner()">인증샷 제출하기</button>
-    <div id="statusBox" class="status-msg"></div>
+    <button type="button" id="submitBtn" class="btn-submit" onclick="submitPlanner()">인증샷 제출하고 전진하기 🚀</button>
+    <div id="statusBox" class="status-toast"></div>
+  </div>
+
+  <!-- 💌 선생님 칭찬 & 피드백 팝업 모달 -->
+  <div id="feedbackModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-icon">🏆</div>
+      <div class="modal-tag">TEACHER'S FEEDBACK</div>
+      <h2 class="modal-heading" id="modalMemberTitle">선생님의 응원 메시지!</h2>
+      <div class="modal-message" id="modalFeedbackContent"></div>
+      <button type="button" class="modal-btn" onclick="closeFeedbackModal()">확인했어요! 계속 도전하기 🔥</button>
+    </div>
   </div>
 
   <script>
-    // =========================================================================
-    // 구글 앱스 스크립트 웹 앱 배포 URL 반영 완료
-    // =========================================================================
     const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx0CGNFYf54jMhAe5yXfEd2mP1UiisbKg6m1FCU5M_a9p7_GveEt_JPw50G_rkpO-K3nw/exec";
 
-    // 엑셀(본부 센터 건재순.xlsx - LC 시트) 기준 전체 18개 지점 / 88개 센터 목록
     const BRANCH_CENTERS = {
-      "안산서북": [
-            "안산서북_원곡",
-            "안산서북_Hi선부",
-            "안산서북_초지",
-            "안산서북_송호",
-            "안산서북_월피",
-            "안산서북_Hi와동",
-            "안산서북_고잔",
-            "안산서북_중앙"
-      ],
-      "안산상록": [
-            "안산상록_호동",
-            "안산상록_본오",
-            "안산상록_초당",
-            "안산상록_각골",
-            "안산상록_본일",
-            "안산상록_오름",
-            "안산상록_해솔자이",
-            "안산상록_새솔"
-      ],
-      "군포산본": [
-            "군포산본_흥진",
-            "군포산본_곡란",
-            "군포산본_부곡중앙",
-            "군포산본_Hi용천"
-      ],
-      "안양만안": [
-            "안양만안_신안",
-            "안양만안_박달",
-            "안양만안_연현"
-      ],
-      "비산과천": [
-            "비산과천_임곡",
-            "비산과천_관양",
-            "비산과천_수촌",
-            "비산과천_샘모루"
-      ],
-      "안양평촌": [
-            "안양평촌_한가람",
-            "안양평촌_꿈마을",
-            "안양평촌_호성",
-            "안양평촌_평촌",
-            "안양평촌_호계"
-      ],
-      "경기의왕": [
-            "경기의왕_삼동",
-            "경기의왕_내손",
-            "경기의왕_오전"
-      ],
-      "수원남부": [
-            "수원남부_권선",
-            "수원남부_명당",
-            "수원남부_매탄",
-            "수원남부_힐스"
-      ],
-      "수원동부": [
-            "수원동부_원천",
-            "수원동부_신풍",
-            "수원동부_청명",
-            "수원동부_신나무",
-            "수원동부_영통"
-      ],
-      "수원북부": [
-            "수원북부_한일",
-            "수원북부_다솔",
-            "수원북부_조원",
-            "수원북부_정자명인",
-            "수원북부_숙지"
-      ],
-      "수원서부": [
-            "수원서부_베스트",
-            "수원서부_칠보",
-            "수원서부_호매실",
-            "수원서부_오목천"
-      ],
-      "경기병점": [
-            "경기병점_Hi병점",
-            "경기병점_Hi진안",
-            "경기병점_Hi송산",
-            "경기병점_망포",
-            "경기병점_서천"
-      ],
-      "동탄": [
-            "동탄_정현",
-            "동탄_능동",
-            "동탄_푸른",
-            "동탄_다은솔빛",
-            "동탄_나루솔빛",
-            "동탄_청계",
-            "동탄_한율",
-            "동탄_서연"
-      ],
-      "경기오산": [
-            "경기오산_Hi대림",
-            "경기오산_삼환",
-            "경기오산_운암",
-            "경기오산_Hi세교",
-            "경기오산_세미"
-      ],
-      "화성봉담": [
-            "화성봉담_Hi동화",
-            "화성봉담_Hi와우",
-            "화성봉담_남양",
-            "화성봉담_봉담"
-      ],
-      "경기평택": [
-            "경기평택_소사벌",
-            "경기평택_지산",
-            "경기평택_이충",
-            "경기평택_장당",
-            "경기평택_중앙",
-            "경기평택_Hi비전",
-            "경기평택_고덕에듀"
-      ],
-      "향남안중": [
-            "향남안중_Hi향남",
-            "향남안중_청북",
-            "향남안중_현화"
-      ],
-      "경기안성": [
-            "경기안성_공도",
-            "경기안성_Hi공도만정",
-            "경기안성_비룡"
-      ]
+      "안산서북": ["안산서북_원곡", "안산서북_Hi선부", "안산서북_초지", "안산서북_송호", "안산서북_월피", "안산서북_Hi와동", "안산서북_고잔", "안산서북_중앙"],
+      "안산상록": ["안산상록_호동", "안산상록_본오", "안산상록_초당", "안산상록_각골", "안산상록_본일", "안산상록_오름", "안산상록_해솔자이", "안산상록_새솔"],
+      "군포산본": ["군포산본_흥진", "군포산본_곡란", "군포산본_부곡중앙", "군포산본_Hi용천"],
+      "안양만안": ["안양만안_신안", "안양만안_박달", "안양만안_연현"],
+      "비산과천": ["비산과천_임곡", "비산과천_관양", "비산과천_수촌", "비산과천_샘모루"],
+      "안양평촌": ["안양평촌_한가람", "안양평촌_꿈마을", "안양평촌_호성", "안양평촌_평촌", "안양평촌_호계"],
+      "경기의왕": ["경기의왕_삼동", "경기의왕_내손", "경기의왕_오전"],
+      "수원남부": ["수원남부_권선", "수원남부_명당", "수원남부_매탄", "수원남부_힐스"],
+      "수원동부": ["수원동부_원천", "수원동부_신풍", "수원동부_청명", "수원동부_신나무", "수원동부_영통"],
+      "수원북부": ["수원북부_한일", "수원북부_다솔", "수원북부_조원", "수원북부_정자명인", "수원북부_숙지"],
+      "수원서부": ["수원서부_베스트", "수원서부_칠보", "수원서부_호매실", "수원서부_오목천"],
+      "경기병점": ["경기병점_Hi병점", "경기병점_Hi진안", "경기병점_Hi송산", "경기병점_망포", "경기병점_서천"],
+      "동탄": ["동탄_정현", "동탄_능동", "동탄_푸른", "동탄_다은솔빛", "동탄_나루솔빛", "동탄_청계", "동탄_한율", "동탄_서연"],
+      "경기오산": ["경기오산_Hi대림", "경기오산_삼환", "경기오산_운암", "경기오산_Hi세교", "경기오산_세미"],
+      "화성봉담": ["화성봉담_Hi동화", "화성봉담_Hi와우", "화성봉담_남양", "화성봉담_봉담"],
+      "경기평택": ["경기평택_소사벌", "경기평택_지산", "경기평택_이충", "경기평택_장당", "경기평택_중앙", "경기평택_Hi비전", "경기평택_고덕에듀"],
+      "향남안중": ["향남안중_Hi향남", "향남안중_청북", "향남안중_현화"],
+      "경기안성": ["경기안성_공도", "경기안성_Hi공도만정", "경기안성_비룡"]
     };
 
-    const STORAGE_KEY = "dk_planner_member_v1";
-    let compressedBase64 = "";
+    const STORAGE_KEY = "dk_planner_member_v2";
+    const COUNT_CACHE_KEY = "dk_planner_count_v2";
+    const SEEN_FEEDBACK_KEY = "dk_planner_seen_fb_v2";
+    const MAX_GOAL = 40;
 
-    // 초기화: 지점 드롭다운 채우기 및 LocalStorage 확인
+    // 항해지도 마일스톤(5, 10, 15, 20, 30, 40)과 정확한 SVG 좌표 매핑
+    const WAYPOINTS = [
+      { count: 0,  x: 34,  y: 168 },
+      { count: 5,  x: 86,  y: 115 },
+      { count: 10, x: 140, y: 162 },
+      { count: 15, x: 194, y: 98  },
+      { count: 20, x: 248, y: 152 },
+      { count: 30, x: 296, y: 86  },
+      { count: 40, x: 328, y: 135 }
+    ];
+
+    let compressedBase64 = "";
+    let currentFeedbackText = "";
+
     window.onload = function() {
       const branchSelect = document.getElementById("branchSelect");
       Object.keys(BRANCH_CENTERS).forEach(branch => {
@@ -327,6 +745,8 @@
         branchSelect.appendChild(opt);
       });
 
+      const cachedCount = Number(localStorage.getItem(COUNT_CACHE_KEY)) || 0;
+      renderVoyageMap(cachedCount);
       loadSavedMember();
     };
 
@@ -339,7 +759,6 @@
         BRANCH_CENTERS[branch].forEach(cName => {
           const opt = document.createElement("option");
           opt.value = cName;
-          // 화면에는 센터명만 깔끔하게 표시하되 실제 값은 '지점_센터명' 유지
           opt.textContent = cName.split("_")[1] || cName;
           if (cName === selectedCenter) opt.selected = true;
           centerSelect.appendChild(opt);
@@ -360,14 +779,141 @@
           document.getElementById("memberNameInput").value = info.memberName;
 
           document.getElementById("dispCenter").textContent = info.centerName;
-          document.getElementById("dispMember").textContent = `${info.grade} · ${info.memberName} (회원번호: ${info.memberId})`;
+          document.getElementById("dispMember").textContent = `${info.grade} · ${info.memberName} (번호: ${info.memberId})`;
 
           document.getElementById("savedInfoCard").classList.remove("hidden");
           document.getElementById("memberFormArea").classList.add("hidden");
+
+          // 구글 시트에서 누적 횟수 및 선생님 피드백 동기화
+          syncVoyageAndFeedback(info.centerName, info.memberId, info.memberName);
         }
       } catch (e) {
         console.error(e);
       }
+    }
+
+    async function syncVoyageAndFeedback(centerName, memberId, memberName) {
+      try {
+        const url = `${GAS_WEB_APP_URL}?centerName=${encodeURIComponent(centerName)}&memberId=${encodeURIComponent(memberId)}&_t=${Date.now()}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status === "success") {
+          if (typeof data.totalCount === "number") {
+            localStorage.setItem(COUNT_CACHE_KEY, data.totalCount);
+            renderVoyageMap(data.totalCount);
+          }
+          const msg = (data.feedbackMsg || "").trim();
+          handleFeedbackDisplay(msg, memberName);
+        }
+      } catch (e) {
+        console.warn("동기화 대기:", e);
+      }
+    }
+
+    function handleFeedbackDisplay(msg, memberName) {
+      const banner = document.getElementById("feedbackBanner");
+      if (!msg) {
+        banner.classList.add("hidden");
+        currentFeedbackText = "";
+        return;
+      }
+
+      currentFeedbackText = msg;
+      banner.classList.remove("hidden");
+      document.getElementById("bannerPreviewText").textContent = msg;
+      document.getElementById("modalMemberTitle").textContent = `${memberName} 회원님에게 도착한 메시지!`;
+      document.getElementById("modalFeedbackContent").textContent = msg;
+
+      // 새로운 피드백 문구일 경우 자동으로 팝업 표시
+      const lastSeen = localStorage.getItem(SEEN_FEEDBACK_KEY) || "";
+      if (lastSeen !== msg) {
+        openFeedbackModal();
+      }
+    }
+
+    function openFeedbackModal() {
+      if (!currentFeedbackText) return;
+      document.getElementById("feedbackModal").classList.remove("hidden");
+    }
+
+    function closeFeedbackModal() {
+      document.getElementById("feedbackModal").classList.add("hidden");
+      if (currentFeedbackText) {
+        localStorage.setItem(SEEN_FEEDBACK_KEY, currentFeedbackText);
+      }
+    }
+
+    // 구간별 보간 계산으로 배가 5, 10, 15, 20, 30, 40 섬 정중앙에 정확히 도착하도록 렌더링
+    function renderVoyageMap(count) {
+      document.getElementById("dispUploadCount").textContent = count;
+
+      const pct = Math.min((count / MAX_GOAL) * 100, 100);
+      document.getElementById("progressBarFill").style.width = `${pct}%`;
+
+      const rankEl = document.getElementById("voyageRankBadge");
+      const nextEl = document.getElementById("dispNextGoal");
+
+      if (count >= 40) {
+        rankEl.textContent = "👑 전설의 보물섬 마스터";
+        nextEl.textContent = `40회 완주 달성! (+${count - 40}회 추가 항해 중)`;
+      } else if (count >= 30) {
+        rankEl.textContent = "🗼 별빛 등대 항해사";
+        nextEl.textContent = `보물섬(40회)까지 ${40 - count}회 남음!`;
+      } else if (count >= 20) {
+        rankEl.textContent = "🏰 요새 정복 탐험가";
+        nextEl.textContent = `등대섬(30회)까지 ${30 - count}회 남음!`;
+      } else if (count >= 15) {
+        rankEl.textContent = "⚡ 번개 해협 돌파자";
+        nextEl.textContent = `요새섬(20회)까지 ${20 - count}회 남음!`;
+      } else if (count >= 10) {
+        rankEl.textContent = "🌋 정글 루틴 개척자";
+        nextEl.textContent = `번개섬(15회)까지 ${15 - count}회 남음!`;
+      } else if (count >= 5) {
+        rankEl.textContent = "🏝️ 산호초 탐험대원";
+        nextEl.textContent = `정글섬(10회)까지 ${10 - count}회 남음!`;
+      } else {
+        rankEl.textContent = "🌱 루키 항해사";
+        nextEl.textContent = `산호섬(5회)까지 ${5 - count}회 남음!`;
+      }
+
+      // 5, 10, 15, 20, 30, 40 거점 섬 황금색 활성화
+      [5, 10, 15, 20, 30, 40].forEach(m => {
+        const circle = document.querySelector(`#node-${m} circle`);
+        if (circle) {
+          circle.setAttribute("fill", count >= m ? "#F59E0B" : "#CBD5E1");
+        }
+      });
+
+      // 구간별 배 좌표 및 황금 항로 길이 계산
+      let boatX = WAYPOINTS[0].x;
+      let boatY = WAYPOINTS[0].y;
+      let completedSegLen = 0;
+      let totalSegLen = 0;
+
+      for (let i = 0; i < WAYPOINTS.length - 1; i++) {
+        const p1 = WAYPOINTS[i];
+        const p2 = WAYPOINTS[i + 1];
+        const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        totalSegLen += segLen;
+
+        if (count >= p2.count) {
+          completedSegLen += segLen;
+          boatX = p2.x;
+          boatY = p2.y;
+        } else if (count > p1.count) {
+          const t = (count - p1.count) / (p2.count - p1.count);
+          completedSegLen += segLen * t;
+          boatX = p1.x + (p2.x - p1.x) * t;
+          boatY = p1.y + (p2.y - p1.y) * t;
+        }
+      }
+
+      const progressPath = document.getElementById("progressRoutePath");
+      progressPath.style.strokeDasharray = `${completedSegLen} ${totalSegLen + 20}`;
+
+      const boatMarker = document.getElementById("myBoatMarker");
+      boatMarker.setAttribute("transform", `translate(${boatX}, ${boatY})`);
     }
 
     function saveMemberInfoOnly() {
@@ -377,7 +923,7 @@
       const memberId = document.getElementById("memberIdInput").value.trim();
       const memberName = document.getElementById("memberNameInput").value.trim();
 
-      if (!branch || !centerName) return alert("소속 지점과 러닝센터를 먼저 선택해 주세요.");
+      if (!branch || !centerName) return alert("소속 지점과 러닝센터를 선택해 주세요.");
       if (!grade) return alert("학년을 선택해 주세요.");
       if (!memberId) return alert("회원번호를 입력해 주세요.");
       if (!memberName) return alert("회원 이름을 입력해 주세요.");
@@ -386,7 +932,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(memberInfo));
 
       loadSavedMember();
-      showStatus("success", "💾 내 정보가 스마트폰에 안전하게 기억되었습니다!");
+      showStatus("success", "💾 내 정보가 저장되었고, 항해 기록과 메시지를 불러왔습니다!");
     }
 
     function enableEditMode() {
@@ -395,7 +941,6 @@
       document.getElementById("statusBox").style.display = "none";
     }
 
-    // 스마트폰 고화질 사진 자동 리사이징 (가로 최대 1000px, JPEG 0.75 압축)
     function handleImageSelect(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -430,7 +975,7 @@
 
     function showStatus(type, msg) {
       const box = document.getElementById("statusBox");
-      box.className = "status-msg status-" + type;
+      box.className = "status-toast status-" + type;
       box.textContent = msg;
       box.style.display = "block";
     }
@@ -447,15 +992,13 @@
       if (!memberId) return alert("회원번호를 입력해 주세요.");
       if (!memberName) return alert("회원 이름을 입력해 주세요.");
       if (!compressedBase64) return alert("스터디 플래너 사진을 먼저 선택하거나 촬영해 주세요.");
-      if (GAS_WEB_APP_URL.includes("여기에_")) return alert("관리자 설정 오류: Apps Script 웹 앱 URL이 등록되지 않았습니다.");
 
-      // 스마트폰 LocalStorage에 회원 정보 영구 저장
       const memberInfo = { branch, centerName, grade, memberId, memberName };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(memberInfo));
 
       const btn = document.getElementById("submitBtn");
       btn.disabled = true;
-      showStatus("loading", "⏳ 사진을 압축하여 구글 드라이브로 전송 중입니다...");
+      showStatus("loading", "⏳ 인증샷 전송 및 탐험선 전진 중...");
 
       try {
         const response = await fetch(GAS_WEB_APP_URL, {
@@ -469,7 +1012,18 @@
 
         const result = await response.json();
         if (result.status === "success") {
-          showStatus("success", "✅ " + result.message + " 오늘도 수고했어요!");
+          const newCount = typeof result.totalCount === "number"
+            ? result.totalCount
+            : (Number(localStorage.getItem(COUNT_CACHE_KEY)) || 0) + 1;
+
+          localStorage.setItem(COUNT_CACHE_KEY, newCount);
+          renderVoyageMap(newCount);
+
+          if (result.feedbackMsg) {
+            handleFeedbackDisplay(result.feedbackMsg, memberName);
+          }
+
+          showStatus("success", `⛵ ${result.message} (누적 ${newCount}회 항해 완료!)`);
           compressedBase64 = "";
           document.getElementById("photoInput").value = "";
           document.getElementById("previewWrap").style.display = "none";
