@@ -956,8 +956,8 @@
           descEl.textContent = "카톡 내부 창에서는 앱 설치가 제한됩니다. 오른쪽 버튼을 눌러 크롬으로 열면 바탕화면에 앱으로 설치할 수 있어요!";
           btnEl.textContent = "크롬으로 열기 🚀";
         } else if (isIos) {
-          descEl.textContent = "우측 하단 [⋮] 또는 공유 버튼 → [다른 브라우저로 열기(Safari)] 후 홈 화면에 추가해 주세요!";
-          btnEl.textContent = "설치방법 보기";
+          descEl.textContent = "카톡 내부 창에서는 앱 추가가 제한됩니다. 오른쪽 버튼을 눌러 Safari로 연 뒤 홈 화면에 추가해 주세요!";
+          btnEl.textContent = "Safari로 열기 🚀";
         } else {
           descEl.textContent = "외부 브라우저(크롬/사파리)로 열면 바탕화면에 앱 아이콘을 추가할 수 있어요!";
           btnEl.textContent = "안내 보기";
@@ -1002,10 +1002,18 @@
       const isKakao = ua.includes("kakaotalk");
       const isAndroid = ua.includes("android");
 
-      // 카카오톡 안드로이드 인앱 브라우저 -> 크롬 브라우저로 즉시 탈출 실행
-      if (isKakao && isAndroid) {
-        const currentUrl = window.location.href.replace(/^https?:\/\//, "");
-        window.location.href = `intent://${currentUrl}#Intent;scheme=https;package=com.android.chrome;end`;
+      // 카카오톡 인앱 브라우저 -> 외부 브라우저(크롬/사파리)로 즉시 열기
+      if (isKakao) {
+        const fullUrl = window.location.href;
+        // 1차: 카카오톡 공식 외부 브라우저 호출 스킴 (안드로이드/아이폰 공용)
+        window.location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(fullUrl);
+        // 2차: 안드로이드 크롬 직접 호출 폴백
+        if (isAndroid) {
+          setTimeout(() => {
+            const noProto = fullUrl.replace(/^https?:\/\//, "");
+            window.location.href = `intent://${noProto}#Intent;scheme=https;package=com.android.chrome;end`;
+          }, 400);
+        }
         return;
       }
 
@@ -1019,11 +1027,7 @@
         return;
       }
 
-      alert("📱 바탕화면 앱 추가 방법
-
-1. 우측 상단(또는 하단) 메뉴 [⋮] 터치
-2. [홈 화면에 추가] 또는 [앱 설치] 선택
-3. [설치/추가]를 누르면 바탕화면에 전용 아이콘이 생성됩니다!");
+      alert("📱 바탕화면 앱 추가 방법\n\n1. 브라우저 우측 상단(또는 하단) 메뉴 [⋮] 터치\n2. [홈 화면에 추가] 또는 [앱 설치] 선택\n3. [설치/추가]를 누르면 바탕화면에 전용 아이콘이 생성됩니다!");
     }
 
     // URL 파라미터(?center=경기병점_Hi병점)로 접속 시 지점/센터 자동 선택
