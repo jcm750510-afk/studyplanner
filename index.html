@@ -846,11 +846,11 @@
     <button type="button" id="submitBtn" class="btn-submit" onclick="submitPlanner()">인증샷 제출하고 전진하기 🚀</button>
     <div id="statusBox" class="status-toast"></div>
 
-    <!-- 📲 안드로이드/크롬 원터치 앱 설치 배너 -->
-    <div id="pwaInstallCard" class="pwa-install-card hidden">
+    <!-- 📲 바탕화면 앱 추가 & 외부 브라우저 열기 안내 카드 (항상 표시 - 앱 실행 시에만 자동 숨김) -->
+    <div id="pwaInstallCard" class="pwa-install-card">
       <div class="pwa-info">
-        <strong>📲 바탕화면에 앱으로 꺼내놓기</strong>
-        <span>설치하면 다음부터 카톡을 찾지 않고 아이콘 터치 1초 만에 바로 열려요!</span>
+        <strong id="pwaTitle">📲 바탕화면에 앱으로 꺼내놓기</strong>
+        <span id="pwaDesc">설치하면 다음부터 카톡을 찾지 않고 아이콘 터치 1초 만에 바로 열려요!</span>
       </div>
       <button type="button" id="pwaInstallBtn" class="btn-pwa-install" onclick="triggerPwaInstall()">앱 설치</button>
     </div>
@@ -926,13 +926,68 @@
       });
     }
 
+    function isRunningStandalone() {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    }
+
+    function setupInstallBannerByEnvironment() {
+      const card = document.getElementById("pwaInstallCard");
+      const titleEl = document.getElementById("pwaTitle");
+      const descEl = document.getElementById("pwaDesc");
+      const btnEl = document.getElementById("pwaInstallBtn");
+      const iosBox = document.getElementById("iosInstallGuide");
+
+      // 이미 홈 화면 앱으로 실행 중이면 설치 배너 숨김
+      if (isRunningStandalone()) {
+        card.classList.add("hidden");
+        iosBox.classList.add("hidden");
+        return;
+      }
+
+      const ua = window.navigator.userAgent.toLowerCase();
+      const isKakao = ua.includes("kakaotalk");
+      const isIos = /iphone|ipad|ipod/.test(ua);
+      const isAndroid = ua.includes("android");
+
+      if (isKakao) {
+        card.classList.remove("hidden");
+        titleEl.textContent = "💬 카카오톡에서 여셨나요?";
+        if (isAndroid) {
+          descEl.textContent = "카톡 내부 창에서는 앱 설치가 제한됩니다. 오른쪽 버튼을 눌러 크롬으로 열면 바탕화면에 앱으로 설치할 수 있어요!";
+          btnEl.textContent = "크롬으로 열기 🚀";
+        } else if (isIos) {
+          descEl.textContent = "우측 하단 [⋮] 또는 공유 버튼 → [다른 브라우저로 열기(Safari)] 후 홈 화면에 추가해 주세요!";
+          btnEl.textContent = "설치방법 보기";
+        } else {
+          descEl.textContent = "외부 브라우저(크롬/사파리)로 열면 바탕화면에 앱 아이콘을 추가할 수 있어요!";
+          btnEl.textContent = "안내 보기";
+        }
+        return;
+      }
+
+      if (isIos) {
+        card.classList.add("hidden");
+        iosBox.classList.remove("hidden");
+        return;
+      }
+
+      // 일반 안드로이드/PC 브라우저 (beforeinstallprompt 전에도 항상 안내 카드 노출)
+      card.classList.remove("hidden");
+    }
+
     // 안드로이드/크롬 앱 설치 이벤트 감지
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-      if (!isStandalone) {
-        document.getElementById("pwaInstallCard").classList.remove("hidden");
+      if (!isRunningStandalone()) {
+        const card = document.getElementById("pwaInstallCard");
+        const titleEl = document.getElementById("pwaTitle");
+        const descEl = document.getElementById("pwaDesc");
+        const btnEl = document.getElementById("pwaInstallBtn");
+        card.classList.remove("hidden");
+        titleEl.textContent = "📲 바탕화면에 앱으로 꺼내놓기";
+        descEl.textContent = "설치하면 다음부터 카톡을 찾지 않고 아이콘 터치 1초 만에 바로 열려요!";
+        btnEl.textContent = "지금 앱 설치";
       }
     });
 
@@ -943,25 +998,32 @@
     });
 
     async function triggerPwaInstall() {
-      if (!deferredPrompt) {
-        alert("브라우저 우측 상단 메뉴(⋮)에서 [홈 화면에 추가] 또는 [앱 설치]를 눌러주세요!");
+      const ua = window.navigator.userAgent.toLowerCase();
+      const isKakao = ua.includes("kakaotalk");
+      const isAndroid = ua.includes("android");
+
+      // 카카오톡 안드로이드 인앱 브라우저 -> 크롬 브라우저로 즉시 탈출 실행
+      if (isKakao && isAndroid) {
+        const currentUrl = window.location.href.replace(/^https?:\/\//, "");
+        window.location.href = `intent://${currentUrl}#Intent;scheme=https;package=com.android.chrome;end`;
         return;
       }
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === "accepted") {
-        document.getElementById("pwaInstallCard").classList.add("hidden");
-      }
-      deferredPrompt = null;
-    }
 
-    function checkIosInstallGuide() {
-      const ua = window.navigator.userAgent.toLowerCase();
-      const isIos = /iphone|ipad|ipod/.test(ua);
-      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-      if (isIos && !isStandalone) {
-        document.getElementById("iosInstallGuide").classList.remove("hidden");
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === "accepted") {
+          document.getElementById("pwaInstallCard").classList.add("hidden");
+        }
+        deferredPrompt = null;
+        return;
       }
+
+      alert("📱 바탕화면 앱 추가 방법
+
+1. 우측 상단(또는 하단) 메뉴 [⋮] 터치
+2. [홈 화면에 추가] 또는 [앱 설치] 선택
+3. [설치/추가]를 누르면 바탕화면에 전용 아이콘이 생성됩니다!");
     }
 
     // URL 파라미터(?center=경기병점_Hi병점)로 접속 시 지점/센터 자동 선택
@@ -991,7 +1053,7 @@
       });
 
       applyCenterFromUrlParam();
-      checkIosInstallGuide();
+      setupInstallBannerByEnvironment();
 
       const cachedCount = Number(localStorage.getItem(COUNT_CACHE_KEY)) || 0;
       renderVoyageMap(cachedCount);
